@@ -5,6 +5,9 @@ export * from './charts/histogram-chart.js';
 export * from './charts/scatter-chart.js';
 export * from './charts/pie-chart.js';
 export * from './charts/gauge-chart.js';
+export * from './charts/range-bar-chart.js';
+export * from './charts/compact-range-bar.js';
+export * from './charts/range-line-chart.js';
 
 // Foundations.
 export {BaseChart} from './internal/base-chart.js';

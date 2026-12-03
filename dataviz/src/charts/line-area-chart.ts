@@ -12,12 +12,13 @@ export interface LineOptions extends ChartOptions {
   points?: {enabled?: boolean; radius?: number};
 }
 
-type Fill = 'none' | 'area' | 'stacked';
-interface Pt { row: DataRow; dv: unknown; v: number; v0: number; v1: number }
+export type Fill = 'none' | 'area' | 'stacked' | 'band';
+/** One point of a series. `lo`/`hi` are the band bounds (band fill only). */
+interface Pt { row: DataRow; dv: unknown; v: number; v0: number; v1: number; lo?: number; hi?: number }
 
 const CURVES = {linear: curveLinear, monotone: curveMonotoneX, step: curveStepAfter};
 
-/** Shared engine for line, area and stacked area. Vertical orientation only. */
+/** Shared engine for line, area, stacked area and range line. Vertical orientation only. */
 export class LineChartBase extends CartesianChart {
   protected readonly chartType: string = 'Line chart';
   protected fill: Fill = 'none';
@@ -29,6 +30,17 @@ export class LineChartBase extends CartesianChart {
 
   protected defaultAxes(): {left: AxisOptions; bottom: AxisOptions} {
     return {left: {mapsTo: 'value', scaleType: 'linear'}, bottom: {mapsTo: 'key', scaleType: 'labels'}};
+  }
+
+  /** Row fields holding the band bounds (`band` fill only). */
+  protected boundsKeys(): {lower: string; upper: string} {
+    return {lower: 'min', upper: 'max'};
+  }
+
+  private bound(row: DataRow | undefined, key: string): number | undefined {
+    const v = row?.[key];
+    const n = Number(v);
+    return v === undefined || v === null || !Number.isFinite(n) ? undefined : n;
   }
 
   /** Domain values in axis order, de-duplicated. */
@@ -48,6 +60,7 @@ export class LineChartBase extends CartesianChart {
     const keys = this.domainValues(rows, domainOf);
     const out = new Map<string, Pt[]>();
     const base = new Map<string, number>();
+    const {lower, upper} = this.boundsKeys();
     for (const g of this.visibleGroups) {
       const byKey = new Map(rows.filter((r) => r.group === g).map((r) => [keyOf(domainOf(r)), r]));
       const pts: Pt[] = [];
@@ -58,7 +71,12 @@ export class LineChartBase extends CartesianChart {
         const v0 = this.fill === 'stacked' ? base.get(keyOf(dv)) ?? 0 : 0;
         const v1 = this.fill === 'stacked' ? v0 + v : v;
         if (this.fill === 'stacked') base.set(keyOf(dv), v1);
-        pts.push({row: row ?? {group: g}, dv, v, v0, v1});
+        const pt: Pt = {row: row ?? {group: g}, dv, v, v0, v1};
+        if (this.fill === 'band') {
+          const a = this.bound(row, lower), b = this.bound(row, upper);
+          if (a !== undefined && b !== undefined) { pt.lo = Math.min(a, b); pt.hi = Math.max(a, b); }
+        }
+        pts.push(pt);
       }
       out.set(g, pts);
     }
@@ -66,6 +84,16 @@ export class LineChartBase extends CartesianChart {
   }
 
   protected override valueExtent(rows: DataRow[], p: {valueOf(r: DataRow): number}): [number, number] {
+    if (this.fill === 'band') {
+      // Include the bounds so the band never clips.
+      let [min, max] = super.valueExtent(rows, p);
+      const {lower, upper} = this.boundsKeys();
+      for (const r of rows) for (const k of [lower, upper]) {
+        const b = this.bound(r, k);
+        if (b !== undefined) { min = Math.min(min, b); max = Math.max(max, b); }
+      }
+      return [min, max];
+    }
     if (this.fill !== 'stacked') return super.valueExtent(rows, p);
     const {out} = this.series(rows, (r) => this.field(r, this.axes.bottom), p.valueOf);
     let max = 0, min = 0;
@@ -79,7 +107,9 @@ export class LineChartBase extends CartesianChart {
     const lineGen = line<Pt>().x((q) => p.dpos(q.dv)).y((q) => p.vpos(q.v1)).curve(curve);
     const areaGen = area<Pt>().x((q) => p.dpos(q.dv)).y0((q) => p.vpos(this.fill === 'stacked' ? q.v0 : Math.max(0, p.valueScale.domain()[0])))
       .y1((q) => p.vpos(q.v1)).curve(curve);
-    const showPoints = this.options.points?.enabled ?? (this.fill === 'none' && keys.length <= 40);
+    const bandGen = area<Pt>().defined((q) => q.lo !== undefined && q.hi !== undefined)
+      .x((q) => p.dpos(q.dv)).y0((q) => p.vpos(q.lo ?? 0)).y1((q) => p.vpos(q.hi ?? 0)).curve(curve);
+    const showPoints = this.options.points?.enabled ?? ((this.fill === 'none' || this.fill === 'band') && keys.length <= 40);
     const r = this.options.points?.radius ?? 3;
     const active = this.activePoi;
     const fillOpacity = token(this.fill === 'stacked' ? 'stacked-area-opacity' : 'area-opacity');
@@ -93,7 +123,9 @@ export class LineChartBase extends CartesianChart {
             <stop offset="0" style="stop-color:${c};stop-opacity:${fillOpacity}"></stop>
             <stop offset="1" style="stop-color:${c};stop-opacity:0.02"></stop>
           </linearGradient></defs>` : nothing}
-        ${this.fill !== 'none' ? svg`<path d=${areaGen(pts) ?? ''} style=${this.fill === 'area'
+        ${this.fill === 'band' ? svg`<path class="band" d=${bandGen(pts) ?? ''}
+          style="fill:${c};fill-opacity:${token('band-opacity')}"></path>` : nothing}
+        ${this.fill === 'area' || this.fill === 'stacked' ? svg`<path d=${areaGen(pts) ?? ''} style=${this.fill === 'area'
           ? `fill:url(#${gid(g)})` : `fill:${c};fill-opacity:${fillOpacity}`}></path>` : nothing}
         <path d=${lineGen(pts) ?? ''} style="fill:none;stroke:${c};stroke-width:2;stroke-linejoin:round;stroke-linecap:round"></path>
         ${pts.map((q) => {
@@ -109,7 +141,13 @@ export class LineChartBase extends CartesianChart {
       const k = keyOf(dv);
       const items = [...out].flatMap(([g, pts]) => {
         const q = pts.find((x) => keyOf(x.dv) === k);
-        return q && q.row.value !== undefined ? [{label: g, value: this.valueText(q.v, g), color: this.colorOf(g), y: p.vpos(q.v1)}] : [];
+        if (!q || q.row.value === undefined) return [];
+        const main = {label: g, value: this.valueText(q.v, g), color: this.colorOf(g), y: p.vpos(q.v1)};
+        if (this.fill !== 'band' || q.lo === undefined || q.hi === undefined) return [main];
+        const range = {label: out.size > 1 ? `${g} range` : 'Range',
+          value: `${this.valueText(q.lo, g)} – ${this.valueText(q.hi, g)}`, color: '', y: Infinity};
+        // (Infinity: the focus ring and tooltip anchor to line points, not the band edge.)
+        return [main, range];
       });
       if (this.fill === 'stacked' && items.length > 1) {
         const total = [...out].reduce((s, [, pts]) => s + (pts.find((x) => keyOf(x.dv) === k)?.v ?? 0), 0);

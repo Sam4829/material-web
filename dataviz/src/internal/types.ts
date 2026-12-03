@@ -3,7 +3,8 @@ export interface DataRow {
   group?: string;
   key?: string | number;
   date?: Date | string | number;
-  value?: number | null;
+  /** A number, or `[low, high]` for range bars (carbon format). */
+  value?: number | [number, number] | null;
   [k: string]: unknown;
 }
 

@@ -8,9 +8,9 @@ import type {AxisOptions, DataRow, Poi} from '../internal/types.js';
 /** M3 corner-extra-small, applied to the data end of each bar. */
 export const BAR_RADIUS = 4;
 
-type End = 'top' | 'bottom' | 'left' | 'right' | 'none';
+type End = 'top' | 'bottom' | 'left' | 'right' | 'none' | 'all';
 
-/** Rect path with only the data-end corners rounded. */
+/** Rect path with only the data-end corners rounded (`all` rounds both ends, for floating bars). */
 export function barPath(x: number, y: number, w: number, h: number, end: End, radius = BAR_RADIUS) {
   if (w <= 0 || h <= 0) return '';
   const r = Math.max(0, Math.min(radius, w / 2, h / 2));
@@ -21,6 +21,7 @@ export function barPath(x: number, y: number, w: number, h: number, end: End, ra
     case 'bottom': return `M${x},${y}H${x + w}V${y + h - r}${a(-r, r)}H${x + r}${a(-r, -r)}Z`;
     case 'right': return `M${x},${y}H${x + w - r}${a(r, r)}V${y + h - r}${a(-r, r)}H${x}Z`;
     case 'left': return `M${x + w},${y}V${y + h}H${x + r}${a(-r, -r)}V${y + r}${a(r, -r)}Z`;
+    case 'all': return `M${x + r},${y}H${x + w - r}${a(r, r)}V${y + h - r}${a(-r, r)}H${x + r}${a(-r, -r)}V${y + r}${a(r, -r)}Z`;
   }
 }
 

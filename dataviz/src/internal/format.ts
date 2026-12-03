@@ -12,6 +12,7 @@ export function formatDate(d: Date) {
 }
 
 export function formatAny(v: unknown): string {
+  if (Array.isArray(v)) return v.map(formatAny).join(' – ');
   if (v instanceof Date) return formatDate(v);
   if (typeof v === 'number') return formatValue(v);
   return v === undefined || v === null ? '' : String(v);

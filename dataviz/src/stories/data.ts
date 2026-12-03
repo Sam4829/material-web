@@ -64,3 +64,40 @@ export const shares: DataRow[] = [
   {group: 'Referral', value: 9100},
   {group: 'Email', value: 5400},
 ];
+
+// ---------- ranges ----------
+
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+const CITIES: Record<string, [number, number, number]> = {
+  // [annual mean, seasonal swing, daily spread]
+  London: [11, 7, 7],
+  Madrid: [15, 10, 11],
+  Oslo: [6, 10, 7],
+};
+
+/** Monthly temperature range `[low, high]` plus the average, per city (°C). */
+export const temperatures: DataRow[] = Object.entries(CITIES).flatMap(([city, [mean, swing, spread]], ci) =>
+  MONTHS.map((key, i) => {
+    const avg = Math.round(mean - swing * Math.cos(((i + 0.5) / 12) * 2 * Math.PI) + (seed(ci * 40 + i) - 0.5) * 2);
+    return {group: city, key, value: [avg - Math.round(spread / 2), avg + Math.round(spread / 2)] as [number, number], average: avg};
+  }),
+);
+
+/** Weekly demand: actuals (no band) then a forecast with a widening confidence band. */
+export const forecast: DataRow[] = Array.from({length: 24}, (_, i) => {
+  const value = Math.round(400 + i * 12 + Math.sin(i / 2) * 40 + (seed(500 + i) - 0.5) * 30);
+  const isForecast = i >= 14;
+  const spread = isForecast ? 20 + (i - 14) * 9 : 0;
+  return {
+    group: 'Demand', date: new Date(2026, 6, 6 + i * 7), value,
+    ...(isForecast ? {min: value - spread, max: value + spread} : {}),
+  };
+});
+
+/** Daily latency per service: median plus p10–p90 band (ms). */
+export const latency: DataRow[] = ['API', 'Search'].flatMap((g, gi) =>
+  Array.from({length: 14}, (_, i) => {
+    const value = Math.round(120 + gi * 60 + Math.sin(i / 2 + gi) * 25 + seed(gi * 90 + i) * 15);
+    return {group: g, key: `Day ${i + 1}`, value, p10: value - 30 - gi * 5, p90: value + 45 + gi * 10};
+  }),
+);

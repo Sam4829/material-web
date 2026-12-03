@@ -4,8 +4,8 @@ Material 3 data visualization components, built with Lit and `@material/web`. Th
 [Carbon Charts](https://charts.carbondesignsystem.com/). This is a separate package inside the
 material-web repo, and is excluded from the root build and publish.
 
-- **Charts:** bar (simple, grouped, stacked; vertical or horizontal), line, area, stacked area,
-  histogram, scatter, bubble, pie, donut and gauge.
+- **Charts:** bar (simple, grouped, stacked, range; vertical or horizontal), compact range bar, line,
+  range line, area, stacked area, histogram, scatter, bubble, pie, donut and gauge.
 - **Theme:** M3 baseline light only, with no dark mode. Every colour is a token reference that falls back
   through `--m3-chart-*` → `--md-sys-color-*` / `--m3-ext-*` → the baseline value.
 - **Chart controls:** `md-filter-chip` legend, `md-icon-button` + `md-menu` toolbar, `md-dialog` data table.
