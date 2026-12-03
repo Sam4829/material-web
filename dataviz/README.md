@@ -2,7 +2,8 @@
 
 Material 3 data visualization components, built with Lit and `@material/web`. The chart types follow
 [Carbon Charts](https://charts.carbondesignsystem.com/). This is a separate package inside the
-material-web repo, and is excluded from the root build and publish.
+material-web repo, and is excluded from the root build and publish. Contributors (and LLMs) should read
+`CLAUDE.md` for decisions, architecture, conventions and gotchas.
 
 - **Charts:** bar (simple, grouped, stacked, range; vertical or horizontal), compact range bar, line,
   range line, area, stacked area, histogram, scatter, bubble, pie, donut and gauge.
@@ -20,6 +21,7 @@ material-web repo, and is excluded from the root build and publish.
 | `npm run palette` | Regenerate and validate the extended palette (`src/tokens/extended-colors.ts`) |
 | `npm run palette -- --seed '#hex'` | Validate the series palette against a themed scheme (no write) |
 | `npm run typecheck` / `npm run build` | Type-check / compile the library to `dist/` |
+| `npm run verify` | Browser checks against `storybook-static/` (smoke, interaction, bar rules; needs Playwright) |
 
 ## Layout
 
@@ -29,7 +31,7 @@ src/
   internal/    base-chart.ts (shell, legend, tooltip, keyboard, toolbar), cartesian-chart.ts (scales, axes)
   charts/      bar, line/area, histogram, scatter/bubble, pie/donut, gauge
   stories/     Storybook stories and docs
-scripts/       generate-palette.mjs, color-check.mjs (contrast and colour-blindness checks)
+scripts/       generate-palette.mjs, color-check.mjs (contrast and colour-blindness checks), verify.mjs (browser checks)
 ```
 
 ## Bar rules

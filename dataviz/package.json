@@ -8,7 +8,8 @@
     "typecheck": "tsc --noEmit",
     "build": "tsc -p tsconfig.build.json",
     "storybook": "storybook dev -p 6006",
-    "build-storybook": "storybook build"
+    "build-storybook": "storybook build",
+    "verify": "node scripts/verify.mjs"
   },
   "peerDependencies": {
     "@material/web": "^2.5.0",
