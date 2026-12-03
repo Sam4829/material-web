@@ -10,8 +10,8 @@ The numbers live in one place in code, `src/tokens/bar-rules.ts`, and every comp
 
 ## Thickness
 
-1. **A bar fills about two-thirds of its slot.** The rest (35%) is gap.
-2. **Cap the width.** One bar per slot: at most **48px**. Grouped bars: at most **32px** each, **2px** apart.
+1. **A bar takes at most two-thirds of its slot.** At least 35% of the slot is gap.
+2. **Cap the width at 16px.** The same cap for single and grouped bars. Grouped bars sit **2px** apart.
 3. **Never go below 4px.** If bars would get thinner, show fewer categories or use a line chart.
 4. **Thickness carries no meaning.** Every bar in a chart has the same thickness. Only length shows data.
 
@@ -19,7 +19,7 @@ The numbers live in one place in code, `src/tokens/bar-rules.ts`, and every comp
 
 **Thinner** when:
 - there are many categories (bars shrink to fit the slot)
-- bars are grouped (32px cap instead of 48px)
+- bars are grouped (the bars share the slot, each still capped at 16px)
 - the bar sits inline in a table, list or card (use the **8px** compact range bar)
 
 **Thicker** only when there are few categories, and **never past the cap**. Extra space becomes gap, not a wider bar.
@@ -37,8 +37,8 @@ The numbers live in one place in code, `src/tokens/bar-rules.ts`, and every comp
 
 | | Thickness | Corner radius | Gap |
 |---|---|---|---|
-| Single bar | fits the slot, max 48px | 4px, data end | 35% of slot |
-| Grouped bar | max 32px each | 4px, data end | 2px inside the group |
+| Single bar | fits the slot, max 16px | 4px, data end | at least 35% of slot |
+| Grouped bar | max 16px each | 4px, data end | 2px inside the group |
 | Stacked bar | as single bar | 4px, outer segment only | 1px between segments |
 | Range bar | as single or grouped | 4px, both ends | as single or grouped |
 | Histogram | fills the bin | 2px, top | 1px between bins |

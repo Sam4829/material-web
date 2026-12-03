@@ -36,7 +36,7 @@ scripts/       generate-palette.mjs, color-check.mjs (contrast and colour-blindn
 
 Bar thickness, gaps and corners are defined once in `src/tokens/bar-rules.ts` and explained on the
 Storybook page **Foundations → Bar rules**. In short:
-- A bar fills about two-thirds of its slot, up to **48px** (or **32px** each when grouped, 2px apart), and never under 4px.
+- A bar takes at most two-thirds of its slot, up to **16px** (single or grouped; grouped bars sit 2px apart), and never under 4px.
 - Round only the data end, at **4px**. Stacked bars round only the outer segment, range bars round both ends,
   and bars under 8px become pills.
 

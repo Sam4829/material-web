@@ -5,10 +5,8 @@
  * "Foundations / Bar rules" page in Storybook; keep the two in sync.
  */
 export const BAR_RULES = {
-  /** Thickest a single bar may be. Extra space becomes gap, never a wider bar. */
-  maxThickness: 48,
-  /** Thickest each bar in a group may be. */
-  maxGroupedThickness: 32,
+  /** Thickest any bar may be, single or grouped. Extra space becomes gap, never a wider bar. */
+  maxThickness: 16,
   /** Thinnest a bar may be. Below this, use fewer categories or a line chart. */
   minThickness: 4,
   /** Share of each category slot left as gap (bar takes the rest). */
@@ -29,15 +27,14 @@ export const BAR_RULES = {
 
 /**
  * Thickness and offsets for `count` bars sharing one category slot of `slot` px.
- * One bar: up to `maxThickness`. Several: up to `maxGroupedThickness` each,
- * `groupGap` apart, centred in the slot.
+ * Each bar is up to `maxThickness` (several bars sit `groupGap` apart), and the
+ * cluster is centred in the slot. Never thinner than `minThickness` unless the slot is.
  */
 export function barLayout(slot: number, count: number): {thickness: number; offset(i: number): number} {
   const n = Math.max(1, count);
   const gap = n > 1 ? BAR_RULES.groupGap : 0;
-  const max = n > 1 ? BAR_RULES.maxGroupedThickness : BAR_RULES.maxThickness;
   const fit = (slot - gap * (n - 1)) / n;
-  const thickness = Math.max(Math.min(fit, max), Math.min(BAR_RULES.minThickness, fit));
+  const thickness = Math.max(Math.min(fit, BAR_RULES.maxThickness), Math.min(BAR_RULES.minThickness, fit));
   const cluster = thickness * n + gap * (n - 1);
   const start = (slot - cluster) / 2;
   return {thickness, offset: (i) => start + i * (thickness + gap)};

@@ -9,11 +9,11 @@ type Story = StoryObj;
 
 const box = 'max-width:760px';
 
-/** Rule 2: few categories are capped at 48px; the extra space becomes gap. */
+/** Rule 2: few categories are capped at 16px; the extra space becomes gap. */
 export const FewCategories: Story = {
   render: () => html`<div style=${box}><m3-bar-chart .data=${[
     {group: 'Sales', key: 'North', value: 42}, {group: 'Sales', key: 'South', value: 30}, {group: 'Sales', key: 'East', value: 36},
-  ]} .options=${{title: '3 categories: 48px cap, extra space is gap', height: 240, toolbar: {enabled: false}}}></m3-bar-chart></div>`,
+  ]} .options=${{title: '3 categories: 16px cap, extra space is gap', height: 240, toolbar: {enabled: false}}}></m3-bar-chart></div>`,
 };
 
 /** Rule 3: many categories get thinner, never below 4px. */
@@ -23,10 +23,10 @@ export const ManyCategories: Story = {
   }))} .options=${{title: '40 categories: thinner bars, same rules', height: 240, toolbar: {enabled: false}}}></m3-bar-chart></div>`,
 };
 
-/** Rule 2: grouped bars are 32px max each, 2px apart. */
+/** Rule 2: grouped bars are 16px max each, 2px apart. */
 export const Grouped: Story = {
   render: () => html`<div style=${box}><m3-grouped-bar-chart .data=${byRegion.filter((d) => ['Jan', 'Feb', 'Mar'].includes(d.key as string))}
-    .options=${{title: 'Grouped: 32px max, 2px between bars', height: 260, toolbar: {enabled: false}}}></m3-grouped-bar-chart></div>`,
+    .options=${{title: 'Grouped: 16px max, 2px between bars', height: 260, toolbar: {enabled: false}}}></m3-grouped-bar-chart></div>`,
 };
 
 /** Rules 5–9: corners for each bar form. */
