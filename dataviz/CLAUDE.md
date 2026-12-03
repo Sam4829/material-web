@@ -17,9 +17,9 @@ Elements: `m3-bar-chart`, `m3-grouped-bar-chart`, `m3-stacked-bar-chart`, `m3-ra
 
 ## Decisions (do not change without asking the owner)
 
-- **Theme:** M3 **baseline light only, no dark mode**. Use the existing `--md-sys-color-*` roles.
-  Add extended colours only where M3 has no role. Everything must stay re-themeable later, so
-  never hard-code a colour: always go through a token.
+- **Theme:** M3 **baseline light is the default, no dark mode**. Use the existing `--md-sys-color-*` roles.
+  Add extended colours only where M3 has no role. Never hard-code a colour or radius: always go through
+  a token, because the charts are re-themed (see "Brand themes" below).
 - **Reuse material-web as-is:** `md-filter-chip`/`md-chip-set` (legend), `md-icon-button`,
   `md-menu`/`md-menu-item` (toolbar), `md-dialog` + `md-text-button` (data table),
   `md-outlined-card` (labs, stories only). Don't restyle or fork them.
@@ -30,6 +30,9 @@ Elements: `m3-bar-chart`, `m3-grouped-bar-chart`, `m3-stacked-bar-chart`, `m3-ra
   Options mirror carbon names (`axes.left.mapsTo`, `scaleType`, `thresholds`, `legend`, `toolbar`).
 - **Bare charts:** no card or container around a chart. The page puts it in a card if it wants one.
 - **Generated palette** (see below), validated for contrast and colour-blindness.
+- **Shapes are themeable:** bar radius follows `--m3-chart-bar-shape` → `--md-sys-shape-corner-extra-small`
+  (4px baseline); compact bars and gauge ends follow `--md-sys-shape-corner-full`. A brand with 0 radius gets
+  square marks.
 - **Bar cap is 16px** for single and grouped bars (lowered from 48/32 to match Carbon's
   `bars.maxWidth`). We deliberately keep a 35% category gap and 2px in-group gap. Carbon reserves
   no category gap, so its grouped bars touch the next category.
@@ -97,6 +100,31 @@ Today: ΔE 20.1 normal / 10.5 deuteranopia / 8.9 protanopia.
 Re-theming: run `npm run palette -- --seed '#hex'`. A seed near an extended hue collides with
 that series. The Foundations → Theming story runs the same check live.
 
+## Brand themes (Polaris)
+
+Storybook has a **Brand** toolbar (paintbrush icon) with M3 baseline plus 10 Polaris brands: Amerigroup,
+AR Summit Community Care, Clear Health Alliance, Final Anthem, Healthy Blue, Healthy Blue NC,
+Simply Healthcare, Sydney, UniCare, Wellpoint. All 10 currently pass the palette checks
+(a failing brand would show as "⚠ name" in the toolbar).
+
+- **Generated:** `npm run brands` (`scripts/brand-themes.mjs`) writes `src/stories/brands/brand-themes.ts`.
+  Never edit that file by hand.
+- **Source:** the Polaris Figma token exports, **not in this repo**. The default is a `tokens/` folder
+  next to the `material-web` checkout (`../../tokens` from `dataviz/`); pass `-- --tokens <dir>` otherwise.
+  It reads `BrandColors/Brand/<brand>.tokens.json` (Schemes → `--md-sys-color-*`) and
+  `StylePreset/[Brand/]<brand> (Web).tokens.json` (Component/Corner Radius → shape tokens).
+- **Series:** 2–7 are regenerated per brand by harmonizing the same extended sources to the brand
+  primary (keep `SOURCES` / `SERIES` in sync with `generate-palette.mjs`). Tones are repaired until each
+  passes ≥ 3:1 against the brand background and ΔE ≥ 8 (normal, deuteranopia, protanopia).
+- **Canvas:** charts sit on the brand `background`, because Polaris `surface` is a tinted brand colour.
+  `--m3-chart-surface` and `mark-separator` are set to it.
+- **Storybook only:** brands are applied by `.storybook/brand-decorator.ts` (sets the vars on `:root`
+  and remounts the story with `keyed`, because radii are read once per update). The library itself
+  ships no brand data; an app themes it by setting the same CSS custom properties.
+- **Token changes made for brands:** `--m3-chart-track` uses `primary-fixed` (primary on it is ≥ 3:1 for
+  all brands); selected legend chips use `legend-selected-container` / `legend-selected-text`
+  (`primary-container` / `on-primary-container`) via md-filter-chip's own tokens.
+
 ## Gotchas already hit
 
 - `md-filter-chip` fires **no `change` event**. The legend listens to `@click` and reads
@@ -108,7 +136,7 @@ that series. The Foundations → Theming story runs the same check live.
 - Range tooltip rows use `y: Infinity` so the focus ring doesn't sit on the band edge.
 - `DataRow.value` is `number | [number, number] | null`. Use `formatAny` for display.
 - MDX tables need `remark-gfm` (configured in `.storybook/main.ts`).
-- Storybook bundles contain a literal U+FFFD. Some hosts reject it, so escape it as `�`
+- Storybook bundles contain a literal U+FFFD. Some hosts reject it, so escape it as `\uFFFD`
   if you publish `storybook-static/` somewhere.
 
 ## Workflow
@@ -117,9 +145,14 @@ that series. The Foundations → Theming story runs the same check live.
 npm install
 npm run typecheck          # must pass
 npm run build-storybook    # static build in storybook-static/
-npm run verify             # browser checks against the build (needs Playwright + Chromium)
+npm run verify             # browser checks against the build (Playwright is a devDependency)
+npm run brands             # regenerate Polaris brand themes (needs the token exports, see above)
 npm run storybook          # dev server on :6006
 ```
+
+`verify` needs Playwright's Chromium (`npx playwright install chromium`). If that build isn't
+installed but another Chromium is, set `CHROMIUM_PATH=/path/to/chrome`. It ignores the browser's
+`/favicon.ico` probe and reports any other failed request with its URL.
 
 `verify` checks that every story renders with no console errors, plus tooltips, legend, keyboard,
 live region, menu, dialog, range charts and the compact bar. It also checks that rendered bar sizes
@@ -133,5 +166,9 @@ quick-reference table) and the README "Bar rules" section; they must stay in syn
 
 - Category gap 35% → ~20% would give grouped bars more width when there are many categories
   (12 × 4 at 700px: 8px → ~10px; Carbon gets 11.5px with no category gap).
-- Dark mode and theming beyond the palette check were explicitly out of scope.
+- Dark mode is out of scope. Brand themes are light only.
+- `verify` runs on the baseline theme only; it doesn't switch through the brands.
+- Figma: plan is a token-bound kit in the owner's existing Figma library (Chart variable collection
+  aliasing the M3 roles, bar-rule number variables, part components, compact range bar, bar-family
+  templates, arcs for pie/donut/gauge, line/area as examples, then Code Connect). Waiting on the file.
 - Unit tests (for example `barLayout`, `rangeOf`, formatters) are not written yet.

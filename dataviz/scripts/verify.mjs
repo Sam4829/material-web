@@ -10,8 +10,8 @@
  *    toolbar menu, data-table dialog, range charts, compact range bar.
  * 3. Bar rules: rendered bar widths and gaps match src/tokens/bar-rules.ts.
  *
- * Needs Playwright with Chromium (`npm i -D playwright && npx playwright install chromium`
- * if it is not already available). Exits 1 if any check fails.
+ * Needs Playwright's Chromium (`npx playwright install chromium`), or set CHROMIUM_PATH to an
+ * existing Chromium binary. Exits 1 if any check fails.
  */
 import {createServer} from 'node:http';
 import {readFile, mkdir} from 'node:fs/promises';
@@ -64,13 +64,19 @@ const check = (name, ok, detail = '') => {
   if (!ok) failed++;
   console.log(`${ok ? 'PASS' : 'FAIL'}  ${name}${detail ? `  (${detail})` : ''}`);
 };
-const browser = await chromium.launch();
+// CHROMIUM_PATH: use an existing Chromium when Playwright's own browser build isn't installed.
+const browser = await chromium.launch(process.env.CHROMIUM_PATH ? {executablePath: process.env.CHROMIUM_PATH} : {});
 const page = await browser.newPage({viewport: {width: 820, height: 600}});
 let errors = [];
 page.on('console', (m) => {
-  if (['error', 'warning'].includes(m.type()) && !/fonts\.g|Lit is in dev mode|ERR_|net::/.test(m.text())) errors.push(m.text());
+  if (['error', 'warning'].includes(m.type()) && !/fonts\.g|Lit is in dev mode|ERR_|net::|Failed to load resource/.test(m.text())) errors.push(m.text());
 });
 page.on('pageerror', (e) => errors.push(`pageerror: ${e.message}`));
+// Name the URL of a failed request (the console message alone doesn't). The browser's own
+// /favicon.ico probe on the first page isn't part of any story, so it is ignored.
+page.on('response', (r) => {
+  if (r.status() >= 400 && !r.url().endsWith('/favicon.ico')) errors.push(`HTTP ${r.status()} ${r.url()}`);
+});
 const go = async (id, wait = 900) => {
   await page.goto(`${BASE}/iframe.html?id=${id}&viewMode=story`);
   await page.waitForTimeout(wait);
