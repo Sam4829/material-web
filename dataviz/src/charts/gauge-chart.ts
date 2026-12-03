@@ -75,7 +75,7 @@ export class M3GaugeChart extends BaseChart {
     const t = Math.max(0, Math.min(1, this.value / this.max));
     const status = this.options.gauge?.status;
     const color = status ? token(`status-${status}`) : token('gauge-indicator');
-    const ring = arc().innerRadius(r - thick).outerRadius(r).cornerRadius(thick / 2);
+    const ring = arc().innerRadius(r - thick).outerRadius(r).cornerRadius(Math.min(thick / 2, this.fullRadius));
     const track = ring({startAngle: a0, endAngle: a1, innerRadius: 0, outerRadius: 0}) ?? '';
     const value = t > 0 ? ring({startAngle: a0, endAngle: a0 + (a1 - a0) * t, innerRadius: 0, outerRadius: 0}) ?? '' : '';
     const d = this.delta;

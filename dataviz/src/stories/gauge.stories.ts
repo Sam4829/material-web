@@ -10,7 +10,7 @@ Shows one value against a range, with an optional change indicator. \`<m3-gauge-
 **Options:** \`gauge.type\` (\`semi\` | \`full\`), \`gauge.status\` (\`good\` | \`warn\` | \`bad\`),
 \`gauge.max\` (default 100, shown as %), \`gauge.arcWidth\`, \`gauge.label\`.
 
-**Tokens:** the track uses \`--m3-chart-track\` (\`secondary-container\`) and the indicator uses
+**Tokens:** the track uses \`--m3-chart-track\` (\`primary-fixed\`) and the indicator uses
 \`--m3-chart-gauge-indicator\` (\`primary\`), matching \`md-circular-progress\`. Status colours replace the
 indicator: \`good\` = extended green, \`warn\` = extended amber, \`bad\` = \`md.sys.color.error\`. Status is
 also stated in the accessible label, so colour is never the only cue.`),

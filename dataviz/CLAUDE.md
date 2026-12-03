@@ -46,7 +46,8 @@ src/internal/   base-chart.ts      BaseChart: shell, title, legend, tooltip, key
                 types.ts, format.ts, icons.ts
 src/charts/     one file per family; each file calls customElements.define()
 src/stories/    Storybook stories + MDX docs (helpers.ts: chartMeta(tag, description))
-scripts/        generate-palette.mjs, color-check.mjs, verify.mjs
+scripts/        generate-palette.mjs, color-check.mjs, verify.mjs,
+                brand-themes.mjs  Polaris brand themes -> src/stories/brands/brand-themes.ts (GENERATED)
 ```
 
 - **Rendering:** d3 (`d3-scale`, `d3-shape`, `d3-array`) does **maths only**. All DOM is Lit `svg`
@@ -61,8 +62,14 @@ scripts/        generate-palette.mjs, color-check.mjs, verify.mjs
   Call `this.activate(i)` from `@pointerenter` on a mark.
 - **Dimming:** wrap marks in `class=${this.markClass(group, key)}`. It handles legend hover and
   active-point dimming, and ignores hidden groups.
-- **Bars:** always size with `barLayout(slot, count)` and draw with `barPath(x, y, w, h, end, radius)`
-  (`end`: `top|bottom|left|right|none|all`). Never hard-code thickness or radius.
+- **Bars:** always size with `barLayout(slot, count)` and draw with `barPath(x, y, w, h, end, this.barRadius)`
+  (`end`: `top|bottom|left|right|none|all`). Never hard-code thickness or radius. `barRadius` /
+  `fullRadius` read the shape tokens once per update, so brands with 0 radius get square marks.
+- **Brand toolbar (Storybook only):** `.storybook/brand-decorator.ts` sets each brand's
+  `--md-sys-color-*`, `--m3-ext-*`, shape and material-web shape tokens on `:root` and remounts the story
+  (`keyed`). Charts sit on the brand `background` (Polaris `surface` is a tinted brand surface), so
+  `--m3-chart-surface` / `mark-separator` are set to it. Series tones are repaired per brand to pass the
+  palette checks; rerun `npm run brands` after a token export changes.
 
 ### Adding a chart
 

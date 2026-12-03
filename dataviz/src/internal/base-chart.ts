@@ -13,6 +13,7 @@ import '@material/web/menu/menu-item.js';
 import '@material/web/menu/menu.js';
 
 import {motion, seriesColor, tk, typescale} from '../tokens/tokens.js';
+import {BAR_RULES} from '../tokens/bar-rules.js';
 import {formatAny} from './format.js';
 import {ICON_DOWNLOAD, ICON_MORE, ICON_TABLE} from './icons.js';
 import type {ChartOptions, DataRow, Poi} from './types.js';
@@ -73,7 +74,15 @@ export abstract class BaseChart extends LitElement {
     .title { flex: 1; margin: 0; color: ${tk('title')}; ${typescale('title-medium')} }
     .toolbar { display: flex; margin-inline-start: auto; position: relative; }
     md-icon-button { --md-icon-button-icon-color: ${tk('label')}; }
-    md-chip-set { margin-block: 8px; }
+    md-chip-set { margin-block: 8px;
+      /* Selected legend pills use primary-container (md-filter-chip's own tokens). */
+      --md-filter-chip-selected-container-color: ${tk('legend-selected-container')};
+      --md-filter-chip-selected-label-text-color: ${tk('legend-selected-text')};
+      --md-filter-chip-selected-hover-label-text-color: ${tk('legend-selected-text')};
+      --md-filter-chip-selected-focus-label-text-color: ${tk('legend-selected-text')};
+      --md-filter-chip-selected-pressed-label-text-color: ${tk('legend-selected-text')};
+      --md-filter-chip-selected-hover-state-layer-color: ${tk('legend-selected-text')};
+      --md-filter-chip-selected-pressed-state-layer-color: ${tk('legend-selected-text')}; }
     .swatch { display: block; width: 12px; height: 12px; box-sizing: border-box;
       border-radius: 2px; border: 2px solid var(--_c); }
     .swatch.on { background: var(--_c); }
@@ -151,6 +160,7 @@ export abstract class BaseChart extends LitElement {
   protected override willUpdate(changed: PropertyValues<this>) {
     if (changed.has('options')) this.toggleAttribute('no-animate', this.options.animations === false);
     if (changed.has('data')) this.activeIndex = -1;
+    this.radii = undefined;
   }
 
   // ---------- data helpers ----------
@@ -206,6 +216,37 @@ export abstract class BaseChart extends LitElement {
 
   protected valueText(v: number, label?: string) {
     return this.options.tooltip?.valueFormatter?.(v, label) ?? formatAny(v);
+  }
+
+  // ---------- shape ----------
+
+  /** First CSS custom property (in px) that is set on this element, else `fallback`. */
+  protected cssPx(names: string[], fallback: number): number {
+    const style = getComputedStyle(this);
+    for (const n of names) {
+      const v = parseFloat(style.getPropertyValue(n));
+      if (Number.isFinite(v)) return v;
+    }
+    return fallback;
+  }
+
+  /** Shape values read once per update (getComputedStyle is too costly per mark). */
+  private radii?: {bar: number; full: number};
+  private get shapes() {
+    return (this.radii ??= {
+      bar: this.cssPx(['--m3-chart-bar-shape', '--md-sys-shape-corner-extra-small'], BAR_RULES.radius),
+      full: this.cssPx(['--md-sys-shape-corner-full'], Infinity),
+    });
+  }
+
+  /** Bar data-end radius: --m3-chart-bar-shape, then md.sys.shape.corner.extra-small (bar-rules.ts). */
+  protected get barRadius(): number {
+    return this.shapes.bar;
+  }
+
+  /** md.sys.shape.corner.full in px (pill ends); Infinity when unset, so callers clamp to half the thickness. */
+  protected get fullRadius(): number {
+    return this.shapes.full;
   }
 
   // ---------- interaction ----------

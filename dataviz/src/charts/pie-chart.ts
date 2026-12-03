@@ -41,7 +41,7 @@ export class M3PieChart extends BaseChart {
     const total = slices.reduce((s, d) => s + d.value, 0);
     const arcs = pie<Slice>().value((d) => d.value).sort(null).padAngle(slices.length > 1 ? 0.01 : 0)(slices);
     const inner = r * this.innerRatio;
-    const shape = arc<PieArcDatum<Slice>>().innerRadius(inner).cornerRadius(this.innerRatio ? 2 : 0);
+    const shape = arc<PieArcDatum<Slice>>().innerRadius(inner).cornerRadius(this.innerRatio ? Math.min(2, this.barRadius) : 0);
     const labelArc = arc<PieArcDatum<Slice>>().innerRadius(r + 16).outerRadius(r + 16);
 
     const pois: Poi[] = [];

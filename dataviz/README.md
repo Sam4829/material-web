@@ -20,6 +20,7 @@ material-web repo, and is excluded from the root build and publish. Contributors
 | `npm run build-storybook` | Static Storybook in `storybook-static/` |
 | `npm run palette` | Regenerate and validate the extended palette (`src/tokens/extended-colors.ts`) |
 | `npm run palette -- --seed '#hex'` | Validate the series palette against a themed scheme (no write) |
+| `npm run brands` | Rebuild the Storybook **Brand** toolbar themes from the Polaris token exports (`../../tokens`; `-- --tokens <dir>` to override) |
 | `npm run typecheck` / `npm run build` | Type-check / compile the library to `dist/` |
 | `npm run verify` | Browser checks against `storybook-static/` (smoke, interaction, bar rules; needs Playwright) |
 
@@ -41,6 +42,8 @@ Storybook page **Foundations → Bar rules**. In short:
 - A bar takes at most two-thirds of its slot, up to **16px** (single or grouped; grouped bars sit 2px apart), and never under 4px.
 - Round only the data end, at **4px**. Stacked bars round only the outer segment, range bars round both ends,
   and bars under 8px become pills.
+- The radius is themeable: `--m3-chart-bar-shape`, else `--md-sys-shape-corner-extra-small` (4px baseline).
+  Compact bars and gauge ends follow `--md-sys-shape-corner-full`.
 
 ## Palette
 

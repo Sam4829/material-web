@@ -4,7 +4,7 @@ import {token} from '../tokens/tokens.js';
 import {CartesianChart, Plot, keyOf} from '../internal/cartesian-chart.js';
 import type {AxisOptions, DataRow, Poi} from '../internal/types.js';
 
-/** M3 corner-extra-small, applied to the data end of each bar (see bar-rules.ts). */
+/** Default data-end radius (M3 corner-extra-small). Charts read the themed value via `barRadius`. */
 export const BAR_RADIUS = BAR_RULES.radius;
 
 type End = 'top' | 'bottom' | 'left' | 'right' | 'none' | 'all';
@@ -101,7 +101,8 @@ export class BarChartBase extends CartesianChart {
       const lo = Math.min(a, b), len = Math.abs(a - b);
       const neg = s.v1 < s.v0;
       const end = !s.top ? 'none' : vertical ? (neg ? 'bottom' : 'top') : (neg ? 'left' : 'right');
-      const d = vertical ? barPath(start, lo, thick, len, end) : barPath(lo, start, len, thick, end);
+      const r = this.barRadius;
+      const d = vertical ? barPath(start, lo, thick, len, end, r) : barPath(lo, start, len, thick, end, r);
       const value = p.valueOf(s.row);
       const items = [{label: s.group, value: this.valueText(value, s.group), color: this.colorOf(s.group)}];
       if (this.variant === 'stacked' && groups.length > 1) items.push({label: 'Total', value: this.valueText(s.total ?? 0), color: ''});

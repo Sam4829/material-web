@@ -76,7 +76,8 @@ export class M3RangeBarChart extends BarChartBase {
       const start = p.dpos(dv) - p.band / 2 + layout.offset(groups.indexOf(g));
       const a = p.vpos(lo), b = p.vpos(hi);
       const v0 = Math.min(a, b), len = Math.max(1, Math.abs(a - b));
-      const d = vertical ? barPath(start, v0, thick, len, 'all') : barPath(v0, start, len, thick, 'all');
+      const r = this.barRadius;
+      const d = vertical ? barPath(start, v0, thick, len, 'all', r) : barPath(v0, start, len, thick, 'all', r);
       const c = this.colorOf(g);
       const m = this.markerOf(row);
 

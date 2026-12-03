@@ -6,7 +6,8 @@ import {seriesColor, tk, token, typescale} from '../tokens/tokens.js';
 import {formatValue} from '../internal/format.js';
 import {BAR_RULES} from '../tokens/bar-rules.js';
 
-// Compact bars are pill-shaped: radius = half the thickness (bar rules).
+// Compact bars are pill-shaped: radius = half the thickness (bar rules), unless
+// md.sys.shape.corner.full is themed (e.g. 0 for square brands).
 const T = BAR_RULES.compactThickness;
 
 export type RangeStatus = 'good' | 'warn' | 'bad';
@@ -52,7 +53,7 @@ export class M3CompactRangeBar extends LitElement {
     :host([hidden]) { display: none; }
     .bar { position: relative; flex: 1; height: 24px; }
     .track, .range { position: absolute; top: ${unsafeCSS((24 - T) / 2)}px; height: ${unsafeCSS(T)}px;
-      border-radius: ${unsafeCSS(T / 2)}px; }
+      border-radius: var(--md-sys-shape-corner-full, ${unsafeCSS(T / 2)}px); }
     .track { left: 0; right: 0; background: ${tk('track')}; }
     .range { min-width: 4px; }
     .marker { position: absolute; top: 4px; width: 2px; height: 16px; margin-left: -1px;

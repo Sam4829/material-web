@@ -30,7 +30,7 @@ const SYS = {
   inverseOnSurface: sys('inverse-on-surface', '#f5eff7'),
   surfaceContainer: sys('surface-container', '#f3edf7'),
   surfaceContainerHighest: sys('surface-container-highest', '#e6e0e9'),
-  secondaryContainer: sys('secondary-container', '#e8def8'),
+  primaryFixed: sys('primary-fixed', '#eaddff'),
 };
 
 /** Token name -> default value (an M3 system or extended token). */
@@ -45,7 +45,7 @@ export const CHART_TOKENS = {
   'skeleton': SYS.surfaceContainerHighest,
   'skeleton-highlight': SYS.surfaceContainer,
   'threshold': SYS.error,
-  'track': SYS.secondaryContainer,
+  'track': SYS.primaryFixed,
   'gauge-indicator': SYS.primary,
   'focus': sys('secondary', '#625b71'),
   'mark-separator': SYS.surface,
@@ -59,6 +59,8 @@ export const CHART_TOKENS = {
   'band-opacity': '0.2',
   'bubble-opacity': '0.6',
   'bar-shape': 'var(--md-sys-shape-corner-extra-small, 4px)',
+  'legend-selected-container': sys('primary-container', '#eaddff'),
+  'legend-selected-text': sys('on-primary-container', '#21005d'),
 } as const;
 
 export type ChartToken = keyof typeof CHART_TOKENS;

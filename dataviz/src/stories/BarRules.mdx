@@ -27,11 +27,14 @@ The numbers live in one place in code, `src/tokens/bar-rules.ts`, and every comp
 ## Corners
 
 5. **Round only the data end, at 4px** (`md.sys.shape.corner.extra-small`). The baseline end stays square.
+   The radius follows the theme: charts read `--m3-chart-bar-shape`, then `--md-sys-shape-corner-extra-small`,
+   so a brand with square corners (0) gets square bars. 4px is the baseline default.
 6. **Negative bars** round the end that points away from zero.
 7. **Stacked bars:** only the outermost segment is rounded. Segments are separated by a **1px** surface-colour gap.
 8. **Range (floating) bars:** both ends are rounded, because neither end sits on a baseline.
 9. **Bars thinner than 8px become pills** (radius = half the thickness). Compact bars are 8px pills.
-10. **Touching bars (histograms):** 2px radius and a 1px gap.
+10. **Touching bars (histograms):** 2px radius (never more than the themed bar radius) and a 1px gap.
+    Compact bars and gauge ends use `--md-sys-shape-corner-full`, so they also go square when it is 0.
 
 ## Quick reference
 

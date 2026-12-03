@@ -41,7 +41,7 @@ Use the same \`min\` / \`max\` for every row in a table so the bars are comparab
 The \`formatter\` property formats numbers.
 
 **Visual:** styled like M3 linear progress. The track is an 8px pill in \`--m3-chart-track\`
-(\`secondary-container\`), the range is \`--m3-chart-series-1\` (\`primary\`) or a status token, and the marker
+(\`primary-fixed\`), the range is \`--m3-chart-series-1\` (\`primary\`) or a status token, and the marker
 is \`--m3-chart-range-marker\` (\`on-surface\`).
 
 **Accessibility:** \`role="img"\` with a label such as "Temperature: 12 to 28, current 21, on a scale of −10

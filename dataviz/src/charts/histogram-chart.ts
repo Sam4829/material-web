@@ -85,7 +85,7 @@ export class M3HistogramChart extends CartesianChart {
           label: `${range}, ${g}: ${n}`,
         });
         marks.push(svg`<path class=${this.markClass(g, undefined, {grow: true})}
-          d=${barPath(x0, y1, x1 - x0, y0 - y1, g === topGroup ? 'top' : 'none', BAR_RULES.touchingRadius)}
+          d=${barPath(x0, y1, x1 - x0, y0 - y1, g === topGroup ? 'top' : 'none', Math.min(BAR_RULES.touchingRadius, this.barRadius))}
           style="fill:${this.colorOf(g)};--_sy:0;transform-origin:bottom"
           @pointerenter=${() => this.activate(idx)}></path>`);
       }

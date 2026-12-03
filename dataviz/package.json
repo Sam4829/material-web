@@ -5,6 +5,7 @@
   "type": "module",
   "scripts": {
     "palette": "node scripts/generate-palette.mjs",
+    "brands": "node scripts/brand-themes.mjs",
     "typecheck": "tsc --noEmit",
     "build": "tsc -p tsconfig.build.json",
     "storybook": "storybook dev -p 6006",
@@ -29,6 +30,7 @@
     "@types/d3-scale": "^4.0.8",
     "@types/d3-shape": "^3.1.6",
     "lit": "^3.2.0",
+    "playwright": "^1.65.2",
     "remark-gfm": "^4.0.1",
     "storybook": "^10.6.8",
     "typescript": "^5.6.0",
