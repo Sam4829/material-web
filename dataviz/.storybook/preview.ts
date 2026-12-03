@@ -7,7 +7,7 @@ const preview: Preview = {
     controls: {expanded: true},
     backgrounds: {disable: true},
     options: {
-      storySort: {order: ['Introduction', 'Foundations', ['Colour palette', 'Tokens', 'Theming'], 'Charts']},
+      storySort: {order: ['Introduction', 'Foundations', ['Colour palette', 'Tokens', 'Bar rules', 'Theming'], 'Charts']},
     },
   },
 };

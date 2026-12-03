@@ -1,0 +1,53 @@
+import {Meta, Canvas} from '@storybook/addon-docs/blocks';
+import * as BarRules from './bar-rules.stories';
+
+<Meta of={BarRules} />
+
+# Bar rules
+
+These rules apply to every bar-shaped mark: bar, grouped, stacked, range, histogram and compact range.
+The numbers live in one place in code, `src/tokens/bar-rules.ts`, and every component reads from it.
+
+## Thickness
+
+1. **A bar fills about two-thirds of its slot.** The rest (35%) is gap.
+2. **Cap the width.** One bar per slot: at most **48px**. Grouped bars: at most **32px** each, **2px** apart.
+3. **Never go below 4px.** If bars would get thinner, show fewer categories or use a line chart.
+4. **Thickness carries no meaning.** Every bar in a chart has the same thickness. Only length shows data.
+
+## When to change the weight
+
+**Thinner** when:
+- there are many categories (bars shrink to fit the slot)
+- bars are grouped (32px cap instead of 48px)
+- the bar sits inline in a table, list or card (use the **8px** compact range bar)
+
+**Thicker** only when there are few categories, and **never past the cap**. Extra space becomes gap, not a wider bar.
+
+## Corners
+
+5. **Round only the data end, at 4px** (`md.sys.shape.corner.extra-small`). The baseline end stays square.
+6. **Negative bars** round the end that points away from zero.
+7. **Stacked bars:** only the outermost segment is rounded. Segments are separated by a **1px** surface-colour gap.
+8. **Range (floating) bars:** both ends are rounded, because neither end sits on a baseline.
+9. **Bars thinner than 8px become pills** (radius = half the thickness). Compact bars are 8px pills.
+10. **Touching bars (histograms):** 2px radius and a 1px gap.
+
+## Quick reference
+
+| | Thickness | Corner radius | Gap |
+|---|---|---|---|
+| Single bar | fits the slot, max 48px | 4px, data end | 35% of slot |
+| Grouped bar | max 32px each | 4px, data end | 2px inside the group |
+| Stacked bar | as single bar | 4px, outer segment only | 1px between segments |
+| Range bar | as single or grouped | 4px, both ends | as single or grouped |
+| Histogram | fills the bin | 2px, top | 1px between bins |
+| Compact range | 8px | 4px (pill) | – |
+| Any bar under 8px | – | half the thickness (pill) | – |
+
+## Examples
+
+<Canvas of={BarRules.FewCategories} />
+<Canvas of={BarRules.ManyCategories} />
+<Canvas of={BarRules.Grouped} />
+<Canvas of={BarRules.Corners} />

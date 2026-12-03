@@ -1,9 +1,13 @@
-import {LitElement, css, html, nothing} from 'lit';
+import {LitElement, css, html, nothing, unsafeCSS} from 'lit';
 import {property} from 'lit/decorators.js';
 import {styleMap} from 'lit/directives/style-map.js';
 
 import {seriesColor, tk, token, typescale} from '../tokens/tokens.js';
 import {formatValue} from '../internal/format.js';
+import {BAR_RULES} from '../tokens/bar-rules.js';
+
+// Compact bars are pill-shaped: radius = half the thickness (bar rules).
+const T = BAR_RULES.compactThickness;
 
 export type RangeStatus = 'good' | 'warn' | 'bad';
 
@@ -47,7 +51,8 @@ export class M3CompactRangeBar extends LitElement {
       color: ${tk('label')}; ${typescale('label-medium')} }
     :host([hidden]) { display: none; }
     .bar { position: relative; flex: 1; height: 24px; }
-    .track, .range { position: absolute; top: 8px; height: 8px; border-radius: 4px; }
+    .track, .range { position: absolute; top: ${unsafeCSS((24 - T) / 2)}px; height: ${unsafeCSS(T)}px;
+      border-radius: ${unsafeCSS(T / 2)}px; }
     .track { left: 0; right: 0; background: ${tk('track')}; }
     .range { min-width: 4px; }
     .marker { position: absolute; top: 4px; width: 2px; height: 16px; margin-left: -1px;

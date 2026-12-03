@@ -6,6 +6,7 @@ import {CartesianChart, Plot} from '../internal/cartesian-chart.js';
 import {formatValue} from '../internal/format.js';
 import type {AxisOptions, ChartOptions, DataRow, Poi} from '../internal/types.js';
 import {barPath} from './bar-chart.js';
+import {BAR_RULES} from '../tokens/bar-rules.js';
 
 export interface HistogramOptions extends ChartOptions {
   /** Approximate number of bins (default 10); edges snap to round numbers. */
@@ -72,7 +73,8 @@ export class M3HistogramChart extends CartesianChart {
         const b = byGroup.get(g)![i];
         const n = b.length;
         if (!n) continue;
-        const x0 = x(b.x0!) + 0.5, x1 = x(b.x1!) - 0.5;
+        const half = BAR_RULES.touchingGap / 2;
+        const x0 = x(b.x0!) + half, x1 = x(b.x1!) - half;
         const y1 = p.vpos(acc + n), y0 = p.vpos(acc);
         acc += n;
         const range = `${formatValue(b.x0)} – ${formatValue(b.x1)}`;
@@ -83,7 +85,7 @@ export class M3HistogramChart extends CartesianChart {
           label: `${range}, ${g}: ${n}`,
         });
         marks.push(svg`<path class=${this.markClass(g, undefined, {grow: true})}
-          d=${barPath(x0, y1, x1 - x0, y0 - y1, g === topGroup ? 'top' : 'none', 2)}
+          d=${barPath(x0, y1, x1 - x0, y0 - y1, g === topGroup ? 'top' : 'none', BAR_RULES.touchingRadius)}
           style="fill:${this.colorOf(g)};--_sy:0;transform-origin:bottom"
           @pointerenter=${() => this.activate(idx)}></path>`);
       }

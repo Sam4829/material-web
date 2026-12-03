@@ -2,6 +2,7 @@ import {TemplateResult, nothing, svg} from 'lit';
 import {extent} from 'd3-array';
 import {ScaleBand, ScaleLinear, ScalePoint, ScaleTime, scaleBand, scaleLinear, scalePoint, scaleTime} from 'd3-scale';
 
+import {BAR_RULES} from '../tokens/bar-rules.js';
 import {token} from '../tokens/tokens.js';
 import {BaseChart, DrawResult} from './base-chart.js';
 import {formatDate, formatTick, textWidth} from './format.js';
@@ -55,7 +56,8 @@ export abstract class CartesianChart extends BaseChart {
 
   /** Line/area use point scales so the series spans the full width. */
   protected usePointScale = false;
-  protected bandPadding = 0.3;
+  /** Share of each category slot left as gap (bar rules). */
+  protected bandPadding: number = BAR_RULES.slotGap;
   /** Whether the value axis includes zero by default. */
   protected includeZero = true;
 

@@ -1,17 +1,16 @@
 import {TemplateResult, svg} from 'lit';
-import {scaleBand} from 'd3-scale';
-
+import {BAR_RULES, barLayout} from '../tokens/bar-rules.js';
 import {token} from '../tokens/tokens.js';
 import {CartesianChart, Plot, keyOf} from '../internal/cartesian-chart.js';
 import type {AxisOptions, DataRow, Poi} from '../internal/types.js';
 
-/** M3 corner-extra-small, applied to the data end of each bar. */
-export const BAR_RADIUS = 4;
+/** M3 corner-extra-small, applied to the data end of each bar (see bar-rules.ts). */
+export const BAR_RADIUS = BAR_RULES.radius;
 
 type End = 'top' | 'bottom' | 'left' | 'right' | 'none' | 'all';
 
 /** Rect path with only the data-end corners rounded (`all` rounds both ends, for floating bars). */
-export function barPath(x: number, y: number, w: number, h: number, end: End, radius = BAR_RADIUS) {
+export function barPath(x: number, y: number, w: number, h: number, end: End, radius: number = BAR_RADIUS) {
   if (w <= 0 || h <= 0) return '';
   const r = Math.max(0, Math.min(radius, w / 2, h / 2));
   if (end === 'none' || r === 0) return `M${x},${y}h${w}v${h}h${-w}Z`;
@@ -81,8 +80,8 @@ export class BarChartBase extends CartesianChart {
     const rows = this.visibleRows;
     const vertical = p.orientation === 'vertical';
     const groups = this.visibleGroups;
-    const sub = scaleBand<string>().domain(groups).range([0, p.band]).padding(groups.length > 1 ? 0.08 : 0);
-    const maxThickness = 64;
+    // Thickness, gaps and caps come from the bar rules (src/tokens/bar-rules.ts).
+    const layout = barLayout(p.band, this.variant === 'grouped' ? groups.length : 1);
 
     let segs: Seg[];
     if (this.variant === 'stacked') {
@@ -96,14 +95,8 @@ export class BarChartBase extends CartesianChart {
     const pois: Poi[] = [];
     const marks = segs.map((s, i) => {
       const dv = p.domainOf(s.row);
-      let start: number, thick: number;
-      if (this.variant === 'grouped') {
-        thick = Math.min(sub.bandwidth(), maxThickness);
-        start = p.dpos(dv) - p.band / 2 + (sub(s.group) ?? 0) + (sub.bandwidth() - thick) / 2;
-      } else {
-        thick = Math.min(p.band, maxThickness * 1.5);
-        start = p.dpos(dv) - thick / 2;
-      }
+      const thick = layout.thickness;
+      const start = p.dpos(dv) - p.band / 2 + layout.offset(this.variant === 'grouped' ? groups.indexOf(s.group) : 0);
       const a = p.vpos(s.v0), b = p.vpos(s.v1);
       const lo = Math.min(a, b), len = Math.abs(a - b);
       const neg = s.v1 < s.v0;
@@ -119,7 +112,7 @@ export class BarChartBase extends CartesianChart {
       });
       const origin = vertical ? `--_sx:1;--_sy:0;transform-origin:${neg ? 'top' : 'bottom'}` : `--_sx:0;--_sy:1;transform-origin:${neg ? 'right' : 'left'}`;
       return svg`<path d=${d} class=${this.markClass(s.group, undefined, {grow: true})}
-        style="fill:${this.colorOf(s.group)};${origin};${this.variant === 'stacked' ? `stroke:${token('mark-separator')};stroke-width:1` : ''}"
+        style="fill:${this.colorOf(s.group)};${origin};${this.variant === 'stacked' ? `stroke:${token('mark-separator')};stroke-width:${BAR_RULES.segmentGap}` : ''}"
         @pointerenter=${() => this.activate(i)}></path>`;
     });
     return {content: svg`<g>${marks}</g>`, pois};

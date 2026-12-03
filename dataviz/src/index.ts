@@ -15,4 +15,5 @@ export {CartesianChart} from './internal/cartesian-chart.js';
 export type * from './internal/types.js';
 export {CHART_TOKENS, SERIES_DEFAULTS, seriesColor, token} from './tokens/tokens.js';
 export type {ChartToken} from './tokens/tokens.js';
+export {BAR_RULES, barLayout} from './tokens/bar-rules.js';
 export {EXTENDED_COLORS, SERIES_ORDER} from './tokens/extended-colors.js';

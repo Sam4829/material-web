@@ -1,6 +1,5 @@
 import {TemplateResult, nothing, svg} from 'lit';
-import {scaleBand} from 'd3-scale';
-
+import {barLayout} from '../tokens/bar-rules.js';
 import {token} from '../tokens/tokens.js';
 import {Plot} from '../internal/cartesian-chart.js';
 import type {AxisOptions, ChartOptions, DataRow, Poi} from '../internal/types.js';
@@ -62,7 +61,7 @@ export class M3RangeBarChart extends BarChartBase {
     const vertical = p.orientation === 'vertical';
     const groups = this.visibleGroups;
     const multi = groups.length > 1;
-    const sub = scaleBand<string>().domain(groups).range([0, p.band]).padding(multi ? 0.12 : 0);
+    const layout = barLayout(p.band, groups.length);
     const markerLabel = this.options.rangeBar?.markerLabel ?? this.options.rangeBar?.markerMapsTo ?? 'Marker';
     const pois: Poi[] = [];
     const marks: TemplateResult[] = [];
@@ -73,10 +72,8 @@ export class M3RangeBarChart extends BarChartBase {
       const [lo, hi] = range;
       const g = row.group as string;
       const dv = p.domainOf(row);
-      const thick = multi ? Math.min(sub.bandwidth(), 48) : Math.min(p.band, 72);
-      const start = multi
-        ? p.dpos(dv) - p.band / 2 + (sub(g) ?? 0) + (sub.bandwidth() - thick) / 2
-        : p.dpos(dv) - thick / 2;
+      const thick = layout.thickness;
+      const start = p.dpos(dv) - p.band / 2 + layout.offset(groups.indexOf(g));
       const a = p.vpos(lo), b = p.vpos(hi);
       const v0 = Math.min(a, b), len = Math.max(1, Math.abs(a - b));
       const d = vertical ? barPath(start, v0, thick, len, 'all') : barPath(v0, start, len, thick, 'all');

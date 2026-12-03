@@ -32,6 +32,14 @@ src/
 scripts/       generate-palette.mjs, color-check.mjs (contrast and colour-blindness checks)
 ```
 
+## Bar rules
+
+Bar thickness, gaps and corners are defined once in `src/tokens/bar-rules.ts` and explained on the
+Storybook page **Foundations → Bar rules**. In short:
+- A bar fills about two-thirds of its slot, up to **48px** (or **32px** each when grouped, 2px apart), and never under 4px.
+- Round only the data end, at **4px**. Stacked bars round only the outer segment, range bars round both ends,
+  and bars under 8px become pills.
+
 ## Palette
 
 The series order is primary, teal, amber, blue, pink, green, sky, tertiary. Series 2–7 are extended
