@@ -168,7 +168,23 @@ quick-reference table) and the README "Bar rules" section; they must stay in syn
   (12 × 4 at 700px: 8px → ~10px; Carbon gets 11.5px with no category gap).
 - Dark mode is out of scope. Brand themes are light only.
 - `verify` runs on the baseline theme only; it doesn't switch through the brands.
-- Figma: plan is a token-bound kit in the owner's existing Figma library (Chart variable collection
-  aliasing the M3 roles, bar-rule number variables, part components, compact range bar, bar-family
-  templates, arcs for pie/donut/gauge, line/area as examples, then Code Connect). Waiting on the file.
+- Code Connect for the Figma kit (component descriptions name the `m3-*` element for now).
+- Brand modes in the Figma `Chart` collection (the Figma plan allows only one mode per new collection).
+
+## Figma kit
+
+The kit lives in the Polaris library file "Data Viz - M3 Polaris" (page **Data Visualisation**,
+section **Data_Viz_v2**). It is built by a Figma development plugin, `figma-plugin/`, because the
+Figma MCP connector on the Starter plan runs out of tool calls. `npm run figma-plugin` bundles it;
+it imports `BAR_RULES` / `barLayout()` and the palette from `src/tokens/` and the docs from
+`BarRules.mdx`, so **rebuild and re-run it after changing bar rules, tokens or the palette**.
+See `figma-plugin/README.md`.
+
+- `Chart` variable collection (single mode, Baseline) mirrors `CHART_TOKENS`: series 1–8, roles
+  aliasing the file's `BrandColors/Schemes/*`, bar-rule numbers, radii aliasing `Primitives/Corner/*`,
+  opacities. Every Figma fill is bound to it. The file's own `Extended Colors/DataViz/*` (5 colours,
+  same in every brand) is left alone; the owner chose our 8-series palette instead.
+- Reused as-is: the file's Filter chip (legend), Icon button (toolbar).
+- Each plugin step tags its frame (`m3kit` plugin data) and only replaces that frame.
+- The plugin is tested against a mock of the Plugin API only; check it in Figma after changes.
 - Unit tests (for example `barLayout`, `rangeOf`, formatters) are not written yet.

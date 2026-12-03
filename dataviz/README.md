@@ -23,6 +23,7 @@ material-web repo, and is excluded from the root build and publish. Contributors
 | `npm run brands` | Rebuild the Storybook **Brand** toolbar themes from the Polaris token exports (`../../tokens`; `-- --tokens <dir>` to override) |
 | `npm run typecheck` / `npm run build` | Type-check / compile the library to `dist/` |
 | `npm run verify` | Browser checks against `storybook-static/` (smoke, interaction, bar rules). Set `CHROMIUM_PATH` to use an existing Chromium |
+| `npm run figma-plugin` | Build the Figma kit builder plugin (`figma-plugin/`, see its README) |
 
 ## Layout
 
