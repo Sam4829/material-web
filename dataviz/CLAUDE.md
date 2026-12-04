@@ -12,7 +12,9 @@ so it has its own `package.json`, `node_modules` and scripts. Run everything fro
 Elements: `m3-bar-chart`, `m3-grouped-bar-chart`, `m3-stacked-bar-chart`, `m3-range-bar-chart`,
 `m3-compact-range-bar`, `m3-line-chart`, `m3-range-line-chart`, `m3-area-chart`,
 `m3-stacked-area-chart`, `m3-histogram-chart`, `m3-scatter-chart`, `m3-bubble-chart`,
-`m3-pie-chart`, `m3-donut-chart`, `m3-gauge-chart`. Vertical/horizontal comes from the axes
+`m3-pie-chart`, `m3-donut-chart`, `m3-gauge-chart`, `m3-lollipop-chart`, `m3-dumbbell-chart`,
+`m3-bullet-chart`, `m3-meter-chart`, `m3-combo-chart`, `m3-radar-chart`. Stacked bar and stacked area take
+`axes.<value axis>.percentage: true` for 100% stacks. Vertical/horizontal comes from the axes
 (`scaleType: 'labels'` on `left` means horizontal).
 
 ## Decisions (do not change without asking the owner)

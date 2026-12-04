@@ -21,7 +21,7 @@ export interface RangeBarOptions extends ChartOptions {
  * @fires legend-toggle {{group: string, active: boolean}}
  */
 export class M3RangeBarChart extends BarChartBase {
-  protected override readonly chartType = 'Range bar chart';
+  protected override readonly chartType: string = 'Range bar chart';
   protected override includeZero = false;
   declare options: RangeBarOptions;
 
@@ -57,6 +57,17 @@ export class M3RangeBarChart extends BarChartBase {
     return Number.isFinite(lo) ? [lo, hi] : [0, 1];
   }
 
+  /**
+   * The mark drawn for one range. `a` and `b` are the pixel positions of low and high along the value axis,
+   * `v0`/`len` the sorted start and length, `start` the bar's offset across the slot. Dumbbell overrides this.
+   */
+  protected rangeBody(m: {vertical: boolean; start: number; thick: number; a: number; b: number; v0: number; len: number; color: string}): TemplateResult {
+    const r = this.barRadius;
+    const d = m.vertical ? barPath(m.start, m.v0, m.thick, m.len, 'all', r) : barPath(m.v0, m.start, m.len, m.thick, 'all', r);
+    const origin = m.vertical ? '--_sx:1;--_sy:0;transform-origin:center' : '--_sx:0;--_sy:1;transform-origin:center';
+    return svg`<path class="grow" d=${d} style="fill:${m.color};${origin}"></path>`;
+  }
+
   protected override drawSeries(p: Plot): {content: TemplateResult; pois: Poi[]} {
     const vertical = p.orientation === 'vertical';
     const groups = this.visibleGroups;
@@ -76,8 +87,6 @@ export class M3RangeBarChart extends BarChartBase {
       const start = p.dpos(dv) - p.band / 2 + layout.offset(groups.indexOf(g));
       const a = p.vpos(lo), b = p.vpos(hi);
       const v0 = Math.min(a, b), len = Math.max(1, Math.abs(a - b));
-      const r = this.barRadius;
-      const d = vertical ? barPath(start, v0, thick, len, 'all', r) : barPath(v0, start, len, thick, 'all', r);
       const c = this.colorOf(g);
       const m = this.markerOf(row);
 
@@ -106,9 +115,8 @@ export class M3RangeBarChart extends BarChartBase {
           <line x1=${x1} x2=${x2} y1=${y1} y2=${y2} style="stroke:${token('mark-separator')};stroke-width:5;stroke-linecap:round;pointer-events:none"></line>
           <line x1=${x1} x2=${x2} y1=${y1} y2=${y2} style="stroke:${token('range-marker')};stroke-width:2;stroke-linecap:round;pointer-events:none"></line>`;
       }
-      const origin = vertical ? '--_sx:1;--_sy:0;transform-origin:center' : '--_sx:0;--_sy:1;transform-origin:center';
-      marks.push(svg`<g class=${this.markClass(g)} @pointerenter=${() => this.activate(idx)}>
-        <path class="grow" d=${d} style="fill:${c};${origin}"></path>${marker}</g>`);
+      const body = this.rangeBody({vertical, start, thick, a, b, v0, len, color: c});
+      marks.push(svg`<g class=${this.markClass(g)} @pointerenter=${() => this.activate(idx)}>${body}${marker}</g>`);
     }
     return {content: svg`<g>${marks}</g>`, pois};
   }

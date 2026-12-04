@@ -19,6 +19,8 @@ export interface AxisOptions {
   domain?: [number, number];
   /** Linear axes include 0 by default for bars; set false to fit data. */
   includeZero?: boolean;
+  /** Stacked bar / stacked area: scale each category to 100% and label the value axis in %. */
+  percentage?: boolean;
   ticks?: {formatter?: (value: unknown) => string};
 }
 

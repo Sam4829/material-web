@@ -1,7 +1,7 @@
 /**
  * Bar rules: the single source of truth for bar thickness, gaps and corners.
  * Every bar-shaped mark (bar, grouped, stacked, range, histogram, compact
- * range) reads these values. The human-readable version is the
+ * range, bullet) and the stem and dot of lollipop and dumbbell marks reads these values. The human-readable version is the
  * "Foundations / Bar rules" page in Storybook; keep the two in sync.
  */
 export const BAR_RULES = {
@@ -23,6 +23,10 @@ export const BAR_RULES = {
   touchingRadius: 2,
   /** Track/bar thickness for compact, inline bars. */
   compactThickness: 8,
+  /** Stem (line) width for lollipop and dumbbell marks. */
+  stemWidth: 2,
+  /** Dot diameter for lollipop and dumbbell marks (never wider than the bar cap). */
+  dotDiameter: 12,
 } as const;
 
 /**

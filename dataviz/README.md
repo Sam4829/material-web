@@ -5,8 +5,9 @@ Material 3 data visualization components, built with Lit and `@material/web`. Th
 material-web repo, and is excluded from the root build and publish. Contributors (and LLMs) should read
 `CLAUDE.md` for decisions, architecture, conventions and gotchas.
 
-- **Charts:** bar (simple, grouped, stacked, range; vertical or horizontal), compact range bar, line,
-  range line, area, stacked area, histogram, scatter, bubble, pie, donut and gauge.
+- **Charts:** bar (simple, grouped, stacked, range; vertical or horizontal), lollipop, dumbbell, bullet,
+  compact range bar, meter, combo (bars plus lines), line, range line, area, stacked area (and 100% stacked bar
+  and area), histogram, scatter, bubble, radar, pie, donut and gauge.
 - **Theme:** M3 baseline light only, with no dark mode. Every colour is a token reference that falls back
   through `--m3-chart-*` → `--md-sys-color-*` / `--m3-ext-*` → the baseline value.
 - **Chart controls:** `md-filter-chip` legend, `md-icon-button` + `md-menu` toolbar, `md-dialog` data table.
@@ -31,7 +32,7 @@ material-web repo, and is excluded from the root build and publish. Contributors
 src/
   tokens/      tokens.ts (chart token layer), extended-colors.ts (generated)
   internal/    base-chart.ts (shell, legend, tooltip, keyboard, toolbar), cartesian-chart.ts (scales, axes)
-  charts/      bar, line/area, histogram, scatter/bubble, pie/donut, gauge
+  charts/      bar, lollipop, dumbbell, bullet, meter, combo, line/area, histogram, scatter/bubble, radar, pie/donut, gauge
   stories/     Storybook stories and docs
 scripts/       generate-palette.mjs, color-check.mjs (contrast and colour-blindness checks), verify.mjs (browser checks)
 ```
@@ -45,6 +46,8 @@ Storybook page **Foundations → Bar rules**. In short:
   and bars under 8px become pills.
 - The radius is themeable: `--m3-chart-bar-shape`, else `--md-sys-shape-corner-extra-small` (4px baseline).
   Compact bars and gauge ends follow `--md-sys-shape-corner-full`.
+- Lollipop and dumbbell marks use a **2px** stem and a **12px** dot. Bullet bands are 16px with an 8px measure bar,
+  and meters are 8px pills.
 
 ## Palette
 

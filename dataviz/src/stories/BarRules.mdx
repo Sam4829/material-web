@@ -5,7 +5,7 @@ import * as BarRules from './bar-rules.stories';
 
 # Bar rules
 
-These rules apply to every bar-shaped mark: bar, grouped, stacked, range, histogram and compact range.
+These rules apply to every bar-shaped mark: bar, grouped, stacked, range, histogram, compact range and bullet. Lollipop and dumbbell marks follow rules 11 and 12.
 The numbers live in one place in code, `src/tokens/bar-rules.ts`, and every component reads from it.
 
 ## Thickness
@@ -36,6 +36,11 @@ The numbers live in one place in code, `src/tokens/bar-rules.ts`, and every comp
 10. **Touching bars (histograms):** 2px radius (never more than the themed bar radius) and a 1px gap.
     Compact bars and gauge ends use `--md-sys-shape-corner-full`, so they also go square when it is 0.
 
+11. **Lollipop and dumbbell:** a **2px** stem and a **12px** dot (never wider than the 16px bar cap, never under 4px).
+    Dots take the series colour with a 1px surface outline. Slot gaps and group gaps are the same as for bars.
+12. **Bullet:** qualitative bands use the full **16px** cap, and the measure bar inside them the **8px** compact
+    thickness. Only the outer end of the last band is rounded. Meters are **8px** pills.
+
 ## Quick reference
 
 | | Thickness | Corner radius | Gap |
@@ -46,6 +51,9 @@ The numbers live in one place in code, `src/tokens/bar-rules.ts`, and every comp
 | Range bar | as single or grouped | 4px, both ends | as single or grouped |
 | Histogram | fills the bin | 2px, top | 1px between bins |
 | Compact range | 8px | 4px (pill) | – |
+| Lollipop / dumbbell | 2px stem, 12px dot | round dot | as single or grouped |
+| Bullet | 16px bands, 8px measure | 4px, last band end | as single bar |
+| Meter | 8px | pill | – |
 | Any bar under 8px | – | half the thickness (pill) | – |
 
 ## Examples

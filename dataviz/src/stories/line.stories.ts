@@ -40,3 +40,11 @@ export const WithThreshold: Story = {
     options: {title: 'Weekly active users', thresholds: [{value: 40000, label: 'Goal'}], axes: {bottom: {mapsTo: 'date', scaleType: 'time'}}},
   },
 };
+
+export const Step: Story = {
+  args: {
+    data: timeSeries,
+    options: {title: 'Weekly active users', curve: 'step', axes: {bottom: {mapsTo: 'date', scaleType: 'time'}}},
+  },
+  parameters: describe('`curve: "step"` holds each value until the next reading: use it for values that change at moments (prices, plans, limits), not for continuous measurements.'),
+};

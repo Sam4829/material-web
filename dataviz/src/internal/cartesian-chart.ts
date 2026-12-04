@@ -189,6 +189,7 @@ export abstract class CartesianChart extends BaseChart {
 
   protected tickText(v: unknown, conf: AxisOptions): string {
     if (conf.ticks?.formatter) return conf.ticks.formatter(v);
+    if (conf.percentage && typeof v === 'number') return `${formatTick(v)}%`;
     if (v instanceof Date) return formatDate(v);
     if (typeof v === 'number') return formatTick(v);
     return String(v);

@@ -48,6 +48,11 @@ export class BarChartBase extends CartesianChart {
     return [min, max];
   }
 
+  /** True when the value axis is a 100% stack (`axes.<value axis>.percentage`). */
+  protected get percent(): boolean {
+    return this.variant === 'stacked' && !!(this.orientation === 'horizontal' ? this.axes.bottom : this.axes.left).percentage;
+  }
+
   /** Diverging stack: positives build up from 0, negatives build down. */
   protected stack(rows: DataRow[], domainOf: (r: DataRow) => unknown, valueOf: (r: DataRow) => number): Seg[] {
     const segs: Seg[] = [];
@@ -59,9 +64,11 @@ export class BarChartBase extends CartesianChart {
     for (const [cat, rs] of byCat) {
       let pos = 0, neg = 0;
       const total = rs.reduce((s, r) => s + valueOf(r), 0);
+      // 100% stacks scale every segment by the category's absolute total.
+      const k = this.percent ? 100 / (rs.reduce((s, r) => s + Math.abs(valueOf(r)), 0) || 1) : 1;
       const ordered = this.visibleGroups.flatMap((g) => rs.filter((r) => r.group === g));
       const catSegs: Seg[] = ordered.map((row) => {
-        const v = valueOf(row);
+        const v = valueOf(row) * k;
         const v0 = v >= 0 ? pos : neg;
         if (v >= 0) pos += v; else neg += v;
         return {row, group: row.group as string, cat, v0, v1: v >= 0 ? pos : neg, total, top: false};
@@ -105,7 +112,8 @@ export class BarChartBase extends CartesianChart {
       const d = vertical ? barPath(start, lo, thick, len, end, r) : barPath(lo, start, len, thick, end, r);
       const value = p.valueOf(s.row);
       const items = [{label: s.group, value: this.valueText(value, s.group), color: this.colorOf(s.group)}];
-      if (this.variant === 'stacked' && groups.length > 1) items.push({label: 'Total', value: this.valueText(s.total ?? 0), color: ''});
+      if (this.percent) items.push({label: 'Share', value: `${this.valueText(Math.abs(s.v1 - s.v0))}%`, color: ''});
+      if (this.variant === 'stacked' && groups.length > 1 && !this.percent) items.push({label: 'Total', value: this.valueText(s.total ?? 0), color: ''});
       const tip = vertical ? {x: start + thick / 2, y: neg ? lo + len : lo} : {x: neg ? lo : lo + len, y: start + thick / 2};
       pois.push({
         ...tip, title: this.domainLabel(dv), items, group: groups.length > 1 ? s.group : undefined,

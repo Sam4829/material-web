@@ -8,6 +8,12 @@ export * from './charts/gauge-chart.js';
 export * from './charts/range-bar-chart.js';
 export * from './charts/compact-range-bar.js';
 export * from './charts/range-line-chart.js';
+export * from './charts/lollipop-chart.js';
+export * from './charts/dumbbell-chart.js';
+export * from './charts/bullet-chart.js';
+export * from './charts/meter-chart.js';
+export * from './charts/combo-chart.js';
+export * from './charts/radar-chart.js';
 
 // Foundations.
 export {BaseChart} from './internal/base-chart.js';

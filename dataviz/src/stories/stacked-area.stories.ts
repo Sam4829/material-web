@@ -1,5 +1,5 @@
 import {timeSeries} from './data.js';
-import {Story, chartMeta} from './helpers.js';
+import {Story, chartMeta, describe} from './helpers.js';
 
 export default {
   title: 'Charts/Area/Stacked',
@@ -18,4 +18,12 @@ export const TimeSeries: Story = {
 
 export const Curved: Story = {
   args: {data: timeSeries, options: {title: 'Total usage by product', curve: 'monotone', axes: {bottom: {mapsTo: 'date', scaleType: 'time'}}}},
+};
+
+export const Percentage: Story = {
+  args: {
+    data: timeSeries,
+    options: {title: 'Share of usage by product', axes: {bottom: {mapsTo: 'date', scaleType: 'time'}, left: {mapsTo: 'value', scaleType: 'linear', percentage: true}}},
+  },
+  parameters: describe('`axes.left.percentage: true` scales each x position to 100% so the layers show composition, not size.'),
 };

@@ -179,6 +179,30 @@ try {
   const gaps = jan.slice(1).map((b, i) => Math.round((b.x - jan[i].x - jan[i].w) * 10) / 10);
   check(`grouped: ≤ ${MAX}px, ${GROUP_GAP}px apart`, jan.every((b) => b.w <= MAX) && gaps.every((x) => x === GROUP_GAP),
     `widths ${jan.map((b) => b.w)}; gaps ${gaps}`);
+
+  // Lollipop, dumbbell, bullet and meter marks follow the same rules file.
+  const STEM = rule('stemWidth'), DOT = rule('dotDiameter'), COMPACT = rule('compactThickness');
+  await go('charts-bar-lollipop--vertical', 1200);
+  const lolli = await inShadow('m3-lollipop-chart', (r) => ({
+    stems: [...r.querySelectorAll('g.mark line:nth-of-type(2)')].map((l) => parseFloat(getComputedStyle(l).strokeWidth)),
+    dots: [...r.querySelectorAll('g.mark circle')].map((c) => parseFloat(c.getAttribute('r')) * 2),
+  }));
+  check(`lollipop: ${STEM}px stem, ${DOT}px dot`, lolli.stems.length > 0 && lolli.stems.every((w) => w === STEM) && lolli.dots.every((d) => d === DOT),
+    `stems ${[...new Set(lolli.stems)]}; dots ${[...new Set(lolli.dots)]}`);
+  await go('charts-bar-dumbbell--vertical', 1200);
+  const dumb = await inShadow('m3-dumbbell-chart', (r) => [...r.querySelectorAll('g.mark circle')].map((c) => parseFloat(c.getAttribute('r')) * 2));
+  check(`dumbbell: two ${DOT}px dots per range`, dumb.length === 12 && dumb.every((d) => d === DOT), `${dumb.length} dots`);
+  await go('charts-bar-bullet--horizontal', 1200);
+  const bullet = await inShadow('m3-bullet-chart', (r) => [...r.querySelectorAll('g.mark path')].map((p) => Math.round(p.getBBox().height)));
+  check(`bullet: ${MAX}px bands, ${COMPACT}px measure`, bullet.slice(0, -1).every((h) => h === MAX) && bullet.at(-1) === COMPACT, bullet.join(','));
+  await go('charts-meter--default', 1200);
+  const meter = await inShadow('m3-meter-chart', (r) => [...r.querySelectorAll('g.mark rect')].map((e) => parseFloat(e.getAttribute('height'))));
+  check(`meter: ${COMPACT}px track and bar`, meter.length > 0 && meter.every((h) => h === COMPACT), [...new Set(meter)].join(','));
+  await go('charts-radar--two-groups', 1200);
+  await inShadow('m3-radar-chart', (r) => r.querySelector('.plot').focus());
+  await page.keyboard.press('ArrowRight');
+  await page.waitForTimeout(300);
+  check('radar keyboard tooltip', (await tooltip('m3-radar-chart')).length > 0);
 } finally {
   await browser.close();
   server.close();

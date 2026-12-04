@@ -63,6 +63,10 @@ export class LineChartBase extends CartesianChart {
     const out = new Map<string, Pt[]>();
     const base = new Map<string, number>();
     const {lower, upper} = this.boundsKeys();
+    // 100% stacked area: each x position is scaled by its total.
+    const totals = new Map<string, number>();
+    const pct = this.fill === 'stacked' && !!this.axes.left.percentage;
+    if (pct) for (const r of rows) totals.set(keyOf(domainOf(r)), (totals.get(keyOf(domainOf(r))) ?? 0) + Math.abs(valueOf(r)));
     for (const g of this.visibleGroups) {
       const byKey = new Map(rows.filter((r) => r.group === g).map((r) => [keyOf(domainOf(r)), r]));
       const pts: Pt[] = [];
@@ -71,7 +75,8 @@ export class LineChartBase extends CartesianChart {
         if (!row && this.fill !== 'stacked') continue;
         const v = row ? valueOf(row) : 0;
         const v0 = this.fill === 'stacked' ? base.get(keyOf(dv)) ?? 0 : 0;
-        const v1 = this.fill === 'stacked' ? v0 + v : v;
+        const share = pct ? 100 / (totals.get(keyOf(dv)) || 1) : 1;
+        const v1 = this.fill === 'stacked' ? v0 + v * share : v;
         if (this.fill === 'stacked') base.set(keyOf(dv), v1);
         const pt: Pt = {row: row ?? {group: g}, dv, v, v0, v1};
         if (this.fill === 'band') {

@@ -1,4 +1,4 @@
-import {byRegion} from './data.js';
+import {byRegion, survey} from './data.js';
 import {Story, chartMeta, describe} from './helpers.js';
 
 export default {
@@ -28,4 +28,14 @@ export const Horizontal: Story = {
 export const WithThreshold: Story = {
   args: {data: byRegion, options: {title: 'Sales vs capacity', thresholds: [{value: 80000, label: 'Capacity'}]}},
   parameters: describe('Thresholds work on any cartesian chart.'),
+};
+
+export const Percentage: Story = {
+  args: {data: byRegion, options: {title: 'Share of sales by region', axes: {left: {mapsTo: 'value', scaleType: 'linear', percentage: true}}}},
+  parameters: describe('`axes.left.percentage: true` scales each category to 100% and labels the axis in %. Tooltips show the value and its share. For horizontal bars set it on the `bottom` axis.'),
+};
+
+export const Diverging: Story = {
+  args: {data: survey, options: {title: 'Survey: agree vs disagree'}},
+  parameters: describe('Positive and negative groups stack away from the zero line in opposite directions, so the two sides compare against a shared baseline.'),
 };

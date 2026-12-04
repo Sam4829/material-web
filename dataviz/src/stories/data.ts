@@ -101,3 +101,37 @@ export const latency: DataRow[] = ['API', 'Search'].flatMap((g, gi) =>
     return {group: g, key: `Day ${i + 1}`, value, p10: value - 30 - gi * 5, p90: value + 45 + gi * 10};
   }),
 );
+
+/** Survey answers: agree is positive, disagree negative, so the stack diverges around zero. */
+export const survey: DataRow[] = ['Tooling', 'Docs', 'Support', 'Pricing'].flatMap((key, i) => [
+  {group: 'Agree', key, value: Math.round(30 + seed(700 + i) * 40)},
+  {group: 'Disagree', key, value: -Math.round(10 + seed(710 + i) * 30)},
+]);
+
+/** Before/after scores per team `[before, after]`. */
+export const beforeAfter: DataRow[] = ['Alpha', 'Beta', 'Gamma', 'Delta', 'Epsilon', 'Zeta'].map((key, i) => {
+  const before = Math.round(30 + seed(720 + i) * 35);
+  return {group: 'Score', key, value: [before, before + Math.round(seed(730 + i) * 30 - 6)] as [number, number]};
+});
+
+/** Progress against plan (%), with a target and qualitative ranges (cumulative limits). */
+export const bullets: DataRow[] = [
+  {group: 'Revenue', key: 'Revenue', value: 82, marker: 75, ranges: [50, 70, 100]},
+  {group: 'Profit', key: 'Profit', value: 66, marker: 80, ranges: [40, 60, 100]},
+  {group: 'Orders', key: 'Orders', value: 91, marker: 85, ranges: [60, 80, 100]},
+];
+
+export const meters: DataRow[] = [
+  {group: 'Storage', value: 62}, {group: 'Memory', value: 84}, {group: 'CPU', value: 31}, {group: 'Network', value: 95},
+];
+
+/** Revenue per quarter as bars with a target line. */
+export const combo: DataRow[] = ['Q1', 'Q2', 'Q3', 'Q4', 'Q5', 'Q6'].flatMap((key, i) => [
+  {group: 'Revenue', key, value: Math.round(40 + seed(740 + i) * 40)},
+  {group: 'Target', key, value: 60 + i * 2},
+]);
+
+/** Skill scores per person on six axes. */
+export const scores: DataRow[] = ['Ana', 'Ben'].flatMap((g, gi) =>
+  ['Speed', 'Power', 'Range', 'Defence', 'Stamina', 'Skill'].map((key, i) => ({group: g, key, value: Math.round(30 + seed(760 + gi * 10 + i) * 60)})),
+);
