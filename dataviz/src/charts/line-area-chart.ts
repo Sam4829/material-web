@@ -10,6 +10,8 @@ export interface LineOptions extends ChartOptions {
   curve?: 'linear' | 'monotone' | 'step';
   /** Show point markers (default: on for lines with ≤ 40 points, off for areas). */
   points?: {enabled?: boolean; radius?: number};
+  /** Interpolation of the band alone (range line); defaults to `curve`. `step` suits a reference range that changes in steps. */
+  bandCurve?: 'linear' | 'monotone' | 'step';
 }
 
 export type Fill = 'none' | 'area' | 'stacked' | 'band';
@@ -108,7 +110,7 @@ export class LineChartBase extends CartesianChart {
     const areaGen = area<Pt>().x((q) => p.dpos(q.dv)).y0((q) => p.vpos(this.fill === 'stacked' ? q.v0 : Math.max(0, p.valueScale.domain()[0])))
       .y1((q) => p.vpos(q.v1)).curve(curve);
     const bandGen = area<Pt>().defined((q) => q.lo !== undefined && q.hi !== undefined)
-      .x((q) => p.dpos(q.dv)).y0((q) => p.vpos(q.lo ?? 0)).y1((q) => p.vpos(q.hi ?? 0)).curve(curve);
+      .x((q) => p.dpos(q.dv)).y0((q) => p.vpos(q.lo ?? 0)).y1((q) => p.vpos(q.hi ?? 0)).curve(CURVES[this.options.bandCurve ?? this.options.curve ?? 'linear']);
     const showPoints = this.options.points?.enabled ?? ((this.fill === 'none' || this.fill === 'band') && keys.length <= 40);
     const r = this.options.points?.radius ?? 3;
     const active = this.activePoi;
