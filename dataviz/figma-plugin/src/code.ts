@@ -77,9 +77,11 @@ const VAR_SPECS: VarSpec[] = [
   {name: 'Bar/Compact thickness', type: 'FLOAT', scopes: ['WIDTH_HEIGHT'], desc: 'Compact range bar thickness.', value: BAR_RULES.compactThickness},
   {name: 'Bar/Radius', type: 'FLOAT', scopes: ['CORNER_RADIUS'], css: 'bar-shape', desc: 'Data-end radius = Primitives/Corner/Extra-small.', alias: 'Corner/Extra-small'},
   {name: 'Bar/Compact radius', type: 'FLOAT', scopes: ['CORNER_RADIUS'], desc: 'Compact bars and gauge ends = Primitives/Corner/Full.', alias: 'Corner/Full'},
+  // Figma reads an opacity variable as a percentage (30 = 30%); the CSS tokens use 0–1.
   ...([['Opacity/Dim', 0.3, 'dim-opacity'], ['Opacity/Area', 0.3, 'area-opacity'], ['Opacity/Stacked area', 0.7, 'stacked-area-opacity'],
     ['Opacity/Band', 0.2, 'band-opacity'], ['Opacity/Bubble', 0.6, 'bubble-opacity']] as [string, number, string][])
-    .map(([name, value, css]): VarSpec => ({name, type: 'FLOAT', scopes: ['OPACITY'], css, value})),
+    .map(([name, value, css]): VarSpec => ({name, type: 'FLOAT', scopes: ['OPACITY'], css, value: Math.round(value * 100),
+      desc: `Percent in Figma; ${value} in CSS.`})),
 ];
 
 const VARS: Record<string, any> = {};
@@ -92,6 +94,7 @@ async function ensureVariables(): Promise<string> {
     for (const id of c.variableIds) { const v = await figma.variables.getVariableByIdAsync(id); lookup[v.name] = v; }
   }
   let created = 0;
+  let updated = 0;
   if (!chart) {
     chart = figma.variables.createVariableCollection('Chart');
     chart.renameMode(chart.modes[0].modeId, 'Baseline');
@@ -100,7 +103,16 @@ async function ensureVariables(): Promise<string> {
   const existing: Record<string, any> = {};
   for (const id of chart.variableIds) { const v = await figma.variables.getVariableByIdAsync(id); existing[v.name] = v; }
   for (const s of VAR_SPECS) {
-    if (existing[s.name]) continue;
+    const have = existing[s.name];
+    if (have) {
+      // Keep raw numbers in step with the code (bar rules, opacities); aliases and colours are left alone.
+      if (s.type === 'FLOAT' && s.value !== undefined && have.valuesByMode[mode] !== s.value) {
+        have.setValueForMode(mode, s.value);
+        if (s.desc) have.description = s.desc;
+        updated++;
+      }
+      continue;
+    }
     let value = s.value;
     if (s.alias) {
       if (!lookup[s.alias]) throw new Error(`The file has no variable "${s.alias}" to alias for ${s.name}`);
@@ -116,15 +128,7 @@ async function ensureVariables(): Promise<string> {
     created++;
   }
   Object.assign(VARS, existing);
-  return `Chart collection: ${Object.keys(existing).length} variables (${created} new).`;
-}
-
-async function loadVars() {
-  if (Object.keys(VARS).length) return;
-  const cols = await figma.variables.getLocalVariableCollectionsAsync();
-  const chart = cols.find((c: any) => c.name === 'Chart');
-  if (!chart) throw new Error('No "Chart" variable collection. Run step 1 first.');
-  for (const id of chart.variableIds) { const v = await figma.variables.getVariableByIdAsync(id); VARS[v.name] = v; }
+  return `Chart collection: ${Object.keys(existing).length} variables (${created} new, ${updated} updated).`;
 }
 
 function V(name: string) {
@@ -370,10 +374,24 @@ async function buildParts(sec: any) {
   for (const o of ['Vertical', 'Horizontal']) for (const e of ['Data end', 'Both', 'None', 'Pill'])
     for (const s of ['Default', 'Dimmed', 'Active']) bars.push(bar(o, e, s));
   const barRow = await group(f, 'Bar');
-  variants(bars, barRow, 'Chart/Bar',
+  const barSet = variants(bars, barRow, 'Chart/Bar',
     'Bar mark for m3-bar-chart, m3-grouped-bar-chart, m3-stacked-bar-chart and m3-range-bar-chart. ' +
     'Data end: single and grouped bars (round the end away from zero). Both: range bars. None: inner stacked segments. ' +
-    'Pill: bars under 8px. Dimmed: legend hover / active point on another series. Active: keyboard focus.', 12);
+    'Pill: bars under 8px. Dimmed: legend hover / active point on another series. Active: keyboard focus.');
+  // A fixed grid reads better than wrapping: one row per End, columns are Vertical × State then Horizontal × State.
+  barSet.layoutMode = 'NONE';
+  const PAD = 24, GAP = 32, CELL = 96;
+  const ENDS = ['Data end', 'Both', 'None', 'Pill'];
+  const STATES = ['Default', 'Dimmed', 'Active'];
+  const vCol = BAR_RULES.maxThickness + GAP;
+  const hX0 = PAD + STATES.length * vCol + GAP;
+  bars.forEach((b, i) => {
+    const vert = i < 12;
+    const e = Math.floor((i % 12) / 3), s = i % 3;
+    b.x = vert ? PAD + s * vCol : hX0 + s * (CELL + GAP);
+    b.y = PAD + e * (CELL + GAP) + (vert ? 0 : (CELL - BAR_RULES.maxThickness) / 2);
+  });
+  barSet.resize(hX0 + STATES.length * (CELL + GAP) - GAP + PAD, PAD * 2 + ENDS.length * (CELL + GAP) - GAP);
 
   // Axis label (text property)
   const lab = component('Chart/Axis label', 'Tick label (label-small, Chart/Label). Left-axis labels align right, 8px from the plot; bottom labels centre under the tick, 16px below.');
@@ -465,12 +483,19 @@ async function buildParts(sec: any) {
     tip.appendChild(r);
     setProp(r, 'Label', `Series ${i + 1}`);
     setProp(r, 'Value', i ? '35' : '42');
-    const d = r.findOne((n: any) => n.name === 'Dot');
+    // Row 1 keeps the main component's Series/1; only later rows get an override.
+    const d = i ? r.findOne((n: any) => n.name === 'Dot') : null;
     if (d) fill(d, SAMPLE_SERIES[i]);
   }
   const tips = await group(f, 'Tooltip');
   tips.appendChild(tip);
-  tips.appendChild(row);
+  // The row's text is Tooltip text (light), so show the main component on the tooltip colour.
+  const rowBg = al('HORIZONTAL', {name: 'Tooltip row preview'});
+  rowBg.paddingTop = rowBg.paddingBottom = 6; rowBg.paddingLeft = rowBg.paddingRight = 8;
+  fill(rowBg, 'Tooltip container');
+  CORNERS.forEach((k) => bind(rowBg, k, 'Bar/Radius'));
+  tips.appendChild(rowBg);
+  rowBg.appendChild(row);
 
   // Legend: the library's Filter chip with a swatch in its icon slot.
   const sw = (selected: boolean) => {
@@ -1169,7 +1194,8 @@ figma.ui.onmessage = async (msg: {step: string}) => {
     const steps = msg.step === 'all' ? ORDER : [msg.step];
     for (const s of steps) {
       figma.ui.postMessage({text: [...out, `Running ${s}…`].join('\n')});
-      if (s !== 'variables') await loadVars();
+      // Every run syncs the variables first, so a single step never builds on stale values.
+      if (s !== 'variables' && !Object.keys(VARS).length) out.push(await ensureVariables());
       out.push(await run(s, sec));
       fitSection(sec);
     }
