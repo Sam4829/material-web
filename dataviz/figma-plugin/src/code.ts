@@ -612,48 +612,43 @@ async function buildCompact(sec: any) {
   const make = async (status: string) => {
     const c = component(`Status=${status}`);
     layout(c, 'HORIZONTAL', {gap: 12, w: 240, h: 24, primary: 'FIXED', align: 'CENTER'});
-    const b = figma.createFrame();
-    b.name = 'Bar'; noFill(b); b.clipsContent = false;
-    b.resize(100, 24);
-    c.appendChild(b);
-    b.layoutSizingHorizontal = 'FILL';
-    b.layoutSizingVertical = 'FIXED';
+    // Auto layout only (instances can resize layers but not move them):
+    //   Bar (vertical, negative gap) = Track row [Lead][Range]  +  Marker row [Marker lead][Marker]
+    // The marker row overlaps the track so the 16px marker centres on the 8px track.
+    const MH = 16;
     const W = 240 - 12 - 56; // component width − gap − values column
-    const track = figma.createRectangle();
-    track.name = 'Track'; b.appendChild(track);
-    track.resize(W, T); track.y = (24 - T) / 2;
-    bind(track, 'height', 'Bar/Compact thickness');
-    CORNERS.forEach((k) => bind(track, k, 'Bar/Compact radius'));
-    fill(track, 'Track');
-    track.constraints = {horizontal: 'STRETCH', vertical: 'CENTER'};
-    // Instances can't move layers, only resize them, so positions come from spacer widths:
-    // a row [Lead][Range] for the span and a row [Marker lead][Marker] for the value.
-    const spanRow = (name: string, y: number) => {
-      const r = al('HORIZONTAL', {name});
-      b.appendChild(r);
-      r.x = 0; r.y = y;
-      r.constraints = {horizontal: 'MIN', vertical: 'CENTER'};
-      return r;
-    };
+    const bar = al('VERTICAL', {name: 'Bar', itemSpacing: -(T / 2 + MH / 2)});
+    bar.counterAxisAlignItems = 'MIN';
+    c.appendChild(bar);
+    bar.layoutSizingHorizontal = 'FILL';
     const spacer = (row: any, name: string, w: number, h: number) => {
       const sp = figma.createRectangle();
       sp.name = name; sp.fills = []; sp.resize(Math.max(0.01, w), h);
       row.appendChild(sp);
       return sp;
     };
-    const span = spanRow('Span', (24 - T) / 2);
-    spacer(span, 'Lead', W * 0.3, T);
+    const track = al('HORIZONTAL', {name: 'Track'});
+    bar.appendChild(track);
+    track.layoutSizingHorizontal = 'FILL';
+    track.counterAxisSizingMode = 'FIXED';
+    track.resize(W, T);
+    track.layoutSizingHorizontal = 'FILL';
+    bind(track, 'height', 'Bar/Compact thickness');
+    CORNERS.forEach((k) => bind(track, k, 'Bar/Compact radius'));
+    fill(track, 'Track');
+    spacer(track, 'Lead', W * 0.3, T);
     const range = figma.createRectangle();
-    range.name = 'Range'; span.appendChild(range);
+    range.name = 'Range'; track.appendChild(range);
     range.resize(W * 0.4, T);
     bind(range, 'height', 'Bar/Compact thickness');
     CORNERS.forEach((k) => bind(range, k, 'Bar/Compact radius'));
     fill(range, {Default: 'Series/1', Good: 'Status/Good', Warn: 'Status/Warn', Bad: 'Status/Bad'}[status]!);
-    const mrow = spanRow('Marker row', 4);
-    spacer(mrow, 'Marker lead', W * 0.55 - 1, 16);
+    const mrow = al('HORIZONTAL', {name: 'Marker row'});
+    bar.appendChild(mrow);
+    spacer(mrow, 'Marker lead', W * 0.55 - 1, MH);
     const marker = figma.createRectangle();
     marker.name = 'Marker'; mrow.appendChild(marker);
-    marker.resize(2, 16);
+    marker.resize(2, MH);
     CORNERS.forEach((k) => (marker[k] = 1));
     fill(marker, 'Range marker');
     stroke(marker, 'Mark separator', 1.5, 'OUTSIDE');
