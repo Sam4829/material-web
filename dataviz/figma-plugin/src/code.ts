@@ -137,11 +137,23 @@ function V(name: string) {
   return v;
 }
 
-const paint = (name: string) =>
-  figma.variables.setBoundVariableForPaint({type: 'SOLID', color: {r: 0, g: 0, b: 0}}, 'color', V(name));
-const fill = (n: any, name: string) => { n.fills = [paint(name)]; };
+/** The variable's resolved colour, used as the paint's base so an unresolved alias never shows black. */
+function baseColor(v: any, n?: any) {
+  try {
+    const c = n && v.resolveForConsumer ? v.resolveForConsumer(n).value : null;
+    if (c && typeof c.r === 'number') return {r: c.r, g: c.g, b: c.b};
+  } catch (_) { /* not resolvable yet: fall back */ }
+  return {r: 0, g: 0, b: 0};
+}
+const paint = (name: string, n?: any) =>
+  figma.variables.setBoundVariableForPaint({type: 'SOLID', color: baseColor(V(name), n)}, 'color', V(name));
+/** Already bound to this variable (e.g. an instance inheriting Series/1): leave it, re-binding an alias renders black. */
+const boundTo = (paints: any, name: string) =>
+  Array.isArray(paints) && paints.length === 1 && paints[0].boundVariables?.color?.id === V(name).id;
+const fill = (n: any, name: string) => { if (!boundTo(n.fills, name)) n.fills = [paint(name, n)]; };
 const stroke = (n: any, name: string, weight: number, align = 'INSIDE') => {
-  n.strokes = [paint(name)]; n.strokeWeight = weight; n.strokeAlign = align;
+  if (!boundTo(n.strokes, name)) n.strokes = [paint(name, n)];
+  n.strokeWeight = weight; n.strokeAlign = align;
 };
 const bind = (n: any, field: string, name: string) => n.setBoundVariable(field, V(name));
 const noFill = (n: any) => { n.fills = []; };
@@ -614,20 +626,37 @@ async function buildCompact(sec: any) {
     CORNERS.forEach((k) => bind(track, k, 'Bar/Compact radius'));
     fill(track, 'Track');
     track.constraints = {horizontal: 'STRETCH', vertical: 'CENTER'};
+    // Instances can't move layers, only resize them, so positions come from spacer widths:
+    // a row [Lead][Range] for the span and a row [Marker lead][Marker] for the value.
+    const spanRow = (name: string, y: number) => {
+      const r = al('HORIZONTAL', {name});
+      b.appendChild(r);
+      r.x = 0; r.y = y;
+      r.constraints = {horizontal: 'MIN', vertical: 'CENTER'};
+      return r;
+    };
+    const spacer = (row: any, name: string, w: number, h: number) => {
+      const sp = figma.createRectangle();
+      sp.name = name; sp.fills = []; sp.resize(Math.max(0.01, w), h);
+      row.appendChild(sp);
+      return sp;
+    };
+    const span = spanRow('Span', (24 - T) / 2);
+    spacer(span, 'Lead', W * 0.3, T);
     const range = figma.createRectangle();
-    range.name = 'Range'; b.appendChild(range);
-    range.resize(W * 0.4, T); range.x = W * 0.3; range.y = (24 - T) / 2;
+    range.name = 'Range'; span.appendChild(range);
+    range.resize(W * 0.4, T);
     bind(range, 'height', 'Bar/Compact thickness');
     CORNERS.forEach((k) => bind(range, k, 'Bar/Compact radius'));
     fill(range, {Default: 'Series/1', Good: 'Status/Good', Warn: 'Status/Warn', Bad: 'Status/Bad'}[status]!);
-    range.constraints = {horizontal: 'SCALE', vertical: 'CENTER'};
+    const mrow = spanRow('Marker row', 4);
+    spacer(mrow, 'Marker lead', W * 0.55 - 1, 16);
     const marker = figma.createRectangle();
-    marker.name = 'Marker'; b.appendChild(marker);
-    marker.resize(2, 16); marker.x = W * 0.55 - 1; marker.y = 4;
+    marker.name = 'Marker'; mrow.appendChild(marker);
+    marker.resize(2, 16);
     CORNERS.forEach((k) => (marker[k] = 1));
     fill(marker, 'Range marker');
     stroke(marker, 'Mark separator', 1.5, 'OUTSIDE');
-    marker.constraints = {horizontal: 'SCALE', vertical: 'CENTER'};
     const values = await text('12 – 28', 'label-medium', 'Label', 'Values');
     c.appendChild(values);
     values.textAutoResize = 'HEIGHT';
@@ -640,7 +669,7 @@ async function buildCompact(sec: any) {
   const row = await group(f, 'Component');
   const set = variants(comps, row, 'Chart/Compact range bar',
     'Maps to <m3-compact-range-bar>. Status → status="good|warn|bad" (Default = series 1). ' +
-    'Show marker → value; Show values → show-values. Range/marker positions are min…max percentages; drag them to set low/high/value.', 1);
+    'Show marker → value; Show values → show-values. Set low/high/value by resizing the Lead, Range and Marker lead layers (widths are min…max percentages).', 1);
   const mk = set.addComponentProperty('Show marker', 'BOOLEAN', true);
   const vk = set.addComponentProperty('Show values', 'BOOLEAN', true);
   const tk = set.addComponentProperty('Values', 'TEXT', '12 – 28');
@@ -660,11 +689,9 @@ async function buildCompact(sec: any) {
     const inst = set.children.find((c: any) => c.name === `Status=${s}`).createInstance();
     ex.appendChild(inst);
     setProp(inst, 'Values', v);
-    const B = inst.findOne((n: any) => n.name === 'Bar');
-    const R = inst.findOne((n: any) => n.name === 'Range');
-    const M = inst.findOne((n: any) => n.name === 'Marker');
-    R.x = B.width * x; R.resize(Math.max(4, B.width * w), R.height);
-    M.x = B.width * m - 1;
+    const W = inst.findOne((n: any) => n.name === 'Track').width;
+    const size = (name: string, w: number) => { const n = inst.findOne((n: any) => n.name === name); n.resize(Math.max(0.01, w), n.height); };
+    size('Lead', W * x); size('Range', Math.max(4, W * w)); size('Marker lead', W * m - 1);
   }
   return {frame: f, note: '4 status variants, Show marker / Show values / Values properties'};
 }
