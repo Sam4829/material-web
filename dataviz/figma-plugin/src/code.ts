@@ -1078,7 +1078,7 @@ function path(plot: any, pts: [number, number][], close: string | null, name: st
 async function buildLines(sec: any) {
   const f = await stepFrame(sec, 'lines', 'Line, area, range line',
     'Templates for m3-line-chart, m3-area-chart and m3-range-line-chart. ' +
-    'Lines are 2px with round joins; points use Chart/Point marker; area fill uses Opacity/Area; the range band uses Opacity/Band. ' +
+    'Lines are 2px with round joins; points use Chart/Point marker; area fill uses Opacity/Area; the range variant draws an independent stepped reference band (Status/Good, Opacity/Band) behind a plain value line. Show points toggles the markers. ' +
     'Show active point toggles the keyboard-focus ring and tooltip.');
   const row = await group(f, 'Templates');
   const comps: any[] = [];
@@ -1103,17 +1103,19 @@ async function buildLines(sec: any) {
         fill(ar, color); bind(ar, 'opacity', 'Opacity/Area');
       }
       if (kind === 'Range line') {
-        const hi = DATA[gi].map((v, i) => [X[i], vpos(Math.min(100, v + 12))] as [number, number]);
-        const lo = DATA[gi].map((v, i) => [X[i], vpos(Math.max(0, v - 10))] as [number, number]).reverse();
-        const band = path(plot, [...hi, ...lo], 'Z', 'Band');
-        fill(band, color); bind(band, 'opacity', 'Opacity/Band');
+        // Reference range, independent of the series: stepped upper bound over a 0 floor (curve: 'step').
+        const upper = [80, 80, 45, 45, 75, 50];
+        const top: [number, number][] = [];
+        upper.forEach((u, i) => { top.push([X[i], vpos(u)]); if (i < upper.length - 1) top.push([X[i + 1], vpos(u)]); });
+        const band = path(plot, [...top, [X[X.length - 1], vpos(0)], [X[0], vpos(0)]], 'Z', 'Standard range');
+        fill(band, 'Status/Good'); bind(band, 'opacity', 'Opacity/Band');
       }
       const ln = path(plot, pts, null, 'Line');
       ln.fills = [];
       stroke(ln, color, 2, 'CENTER');
       ln.strokeJoin = 'ROUND'; ln.strokeCap = 'ROUND';
       for (const [x, y] of pts) {
-        const p = marker.createInstance(); plot.appendChild(p);
+        const p = marker.createInstance(); plot.appendChild(p); p.name = 'Points / marker';
         p.x = x - p.width / 2; p.y = y - p.height / 2;
         const dot = p.findOne((n: any) => n.name === 'Point');
         if (dot) fill(dot, color);
@@ -1127,18 +1129,28 @@ async function buildLines(sec: any) {
       const tip = await part(sec, 'Chart/Tooltip');
       const t = tip.createInstance(); plot.appendChild(t); t.x = x + 12; t.y = y - t.height - 8; t.name = 'Active point / tooltip';
     }
-    const leg = await legendRow(sec, groups === 2 ? ['North', 'South'] : ['North']);
+    const leg = await legendRow(sec, kind === 'Range line' ? ['Your value', 'Standard range'] : groups === 2 ? ['North', 'South'] : ['North']);
+    if (kind === 'Range line') {
+      const bandItem = leg.children[1];
+      for (const n of [bandItem, ...bandItem.findAll(() => true)]) {
+        if ('fills' in n && boundTo(n.fills, 'Series/2')) fill(n, 'Status/Good');
+        if ('strokes' in n && boundTo(n.strokes, 'Series/2')) n.strokes = [paint('Status/Good', n)];
+      }
+    }
     root.appendChild(leg);
     leg.layoutSizingHorizontal = 'FILL';
     comps.push(root);
   }
   const set = variants(comps, row, 'Chart/Line chart',
     'Type=Line → m3-line-chart; Area → m3-area-chart; Range line → m3-range-line-chart. ' +
-    'Lines, points and bands are bound to Chart variables; points are Chart/Point marker instances.', 3);
+    'Range line: stepped reference range (0 to an upper bound) with the series as a line, like a lab-results history. Lines, points and bands are bound to Chart variables; points are Chart/Point marker instances.', 3);
   await titleAndToggles(set);
   const ap = set.addComponentProperty('Show active point', 'BOOLEAN', true);
   for (const c of set.children)
     for (const n of c.findAll((n: any) => n.name.startsWith('Active point /'))) n.componentPropertyReferences = {visible: ap};
+  const sp = set.addComponentProperty('Show points', 'BOOLEAN', true);
+  for (const c of set.children)
+    for (const n of c.findAll((n: any) => n.name === 'Points / marker')) n.componentPropertyReferences = {visible: sp};
   return {frame: f, note: `${comps.length} variants`};
 }
 
