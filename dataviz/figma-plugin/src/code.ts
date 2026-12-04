@@ -617,18 +617,25 @@ async function buildCompact(sec: any) {
     //   Marker row: padding left = value. It overlaps the track (negative gap) so the 16px marker centres on it.
     const MH = 16;
     const W = 240 - 12 - 56; // component width − gap − values column
-    // paddingTop centres the track in a box as tall as the marker, so it lines up with the text.
-    const bar = al('VERTICAL', {name: 'Bar', itemSpacing: -(T / 2 + MH / 2), paddingTop: (MH - T) / 2});
-    bar.counterAxisAlignItems = 'MIN';
+    // Bar = the 16px Marker row (in flow, sets the height) with the 8px Track pinned behind it at
+    // y = 4, stretched to full width. The marker centres on the track by construction.
+    const bar = al('VERTICAL', {name: 'Bar'});
     c.appendChild(bar);
     bar.layoutSizingHorizontal = 'FILL';
+    const mrow = al('HORIZONTAL', {name: 'Marker row', paddingLeft: Math.round(W * 0.55 - 1)});
+    bar.appendChild(mrow);
+    mrow.layoutSizingHorizontal = 'FILL';
+    const marker = figma.createRectangle();
+    marker.name = 'Marker'; mrow.appendChild(marker);
+    marker.resize(2, MH);
+    CORNERS.forEach((k) => (marker[k] = 1));
+    fill(marker, 'Range marker');
+    stroke(marker, 'Mark separator', 1.5, 'OUTSIDE');
     const track = al('HORIZONTAL', {name: 'Track'});
-    bar.appendChild(track);
-    track.layoutSizingHorizontal = 'FILL';
+    bar.insertChild(0, track); // behind the marker
+    track.layoutPositioning = 'ABSOLUTE';
+    track.primaryAxisSizingMode = 'FIXED';
     track.counterAxisSizingMode = 'FIXED';
-    track.resize(W, T);
-    track.layoutSizingHorizontal = 'FILL';
-    bind(track, 'height', 'Bar/Compact thickness');
     CORNERS.forEach((k) => bind(track, k, 'Bar/Compact radius'));
     fill(track, 'Track');
     track.paddingLeft = Math.round(W * 0.3);
@@ -640,19 +647,15 @@ async function buildCompact(sec: any) {
     bind(range, 'height', 'Bar/Compact thickness');
     CORNERS.forEach((k) => bind(range, k, 'Bar/Compact radius'));
     fill(range, {Default: 'Series/1', Good: 'Status/Good', Warn: 'Status/Warn', Bad: 'Status/Bad'}[status]!);
-    const mrow = al('HORIZONTAL', {name: 'Marker row', paddingLeft: Math.round(W * 0.55 - 1)});
-    bar.appendChild(mrow);
-    const marker = figma.createRectangle();
-    marker.name = 'Marker'; mrow.appendChild(marker);
-    marker.resize(2, MH);
-    CORNERS.forEach((k) => (marker[k] = 1));
-    fill(marker, 'Range marker');
-    stroke(marker, 'Mark separator', 1.5, 'OUTSIDE');
     const values = await text('12 – 28', 'label-medium', 'Label', 'Values');
     c.appendChild(values);
     values.textAutoResize = 'HEIGHT';
     values.resize(56, values.height);
     values.layoutSizingHorizontal = 'FIXED';
+    track.resize(bar.width, T);
+    track.x = 0; track.y = (MH - T) / 2;
+    bind(track, 'height', 'Bar/Compact thickness');
+    track.constraints = {horizontal: 'STRETCH', vertical: 'CENTER'};
     return c;
   };
   const comps = [];
