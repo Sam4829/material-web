@@ -770,11 +770,11 @@ async function legendRow(sec: any, names: string[]) {
         if (t) { await figma.loadFontAsync(t.fontName); t.characters = names[i]; }
       }
     }
-    // Recolour the swatch (fill + border) to this series.
-    // The swatch is a 12×12 instance (in the chip icon slot, or beside the chip as a fallback).
-    for (const s of inst.findAll((n: any) => n.type === 'INSTANCE' && Math.round(n.width) === 12 && Math.round(n.height) === 12)) {
-      if ('fills' in s && s.fills.length) fill(s, `Series/${i + 1}`);
-      if ('strokes' in s && s.strokes.length) stroke(s, `Series/${i + 1}`, 2, 'INSIDE');
+    // Recolour the swatch (fill + border) to this series. Found by its Series/1 binding, not its size:
+    // the chip's icon slot resizes it. Series 1 itself needs no override.
+    if (i) for (const n of [inst, ...inst.findAll(() => true)]) {
+      if ('fills' in n && boundTo(n.fills, 'Series/1')) fill(n, `Series/${i + 1}`);
+      if ('strokes' in n && boundTo(n.strokes, 'Series/1')) n.strokes = [paint(`Series/${i + 1}`, n)];
     }
   }
   return row;
