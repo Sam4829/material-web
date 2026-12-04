@@ -612,9 +612,9 @@ async function buildCompact(sec: any) {
   const make = async (status: string) => {
     const c = component(`Status=${status}`);
     layout(c, 'HORIZONTAL', {gap: 12, w: 240, h: 24, primary: 'FIXED', align: 'CENTER'});
-    // Auto layout only (instances can resize layers but not move them):
-    //   Bar (vertical, negative gap) = Track row [Lead][Range]  +  Marker row [Marker lead][Marker]
-    // The marker row overlaps the track so the 16px marker centres on the 8px track.
+    // Auto layout only. Instances can't move or resize inner layers, but they can override padding, so:
+    //   Track row: padding left = low, padding right = (max − high), Range fills between.
+    //   Marker row: padding left = value. It overlaps the track (negative gap) so the 16px marker centres on it.
     const MH = 16;
     const W = 240 - 12 - 56; // component width − gap − values column
     // paddingTop centres the track in a box as tall as the marker, so it lines up with the text.
@@ -622,12 +622,6 @@ async function buildCompact(sec: any) {
     bar.counterAxisAlignItems = 'MIN';
     c.appendChild(bar);
     bar.layoutSizingHorizontal = 'FILL';
-    const spacer = (row: any, name: string, w: number, h: number) => {
-      const sp = figma.createRectangle();
-      sp.name = name; sp.fills = []; sp.resize(Math.max(0.01, w), h);
-      row.appendChild(sp);
-      return sp;
-    };
     const track = al('HORIZONTAL', {name: 'Track'});
     bar.appendChild(track);
     track.layoutSizingHorizontal = 'FILL';
@@ -637,16 +631,17 @@ async function buildCompact(sec: any) {
     bind(track, 'height', 'Bar/Compact thickness');
     CORNERS.forEach((k) => bind(track, k, 'Bar/Compact radius'));
     fill(track, 'Track');
-    spacer(track, 'Lead', W * 0.3, T);
+    track.paddingLeft = Math.round(W * 0.3);
+    track.paddingRight = Math.round(W * 0.3);
     const range = figma.createRectangle();
     range.name = 'Range'; track.appendChild(range);
     range.resize(W * 0.4, T);
+    range.layoutSizingHorizontal = 'FILL';
     bind(range, 'height', 'Bar/Compact thickness');
     CORNERS.forEach((k) => bind(range, k, 'Bar/Compact radius'));
     fill(range, {Default: 'Series/1', Good: 'Status/Good', Warn: 'Status/Warn', Bad: 'Status/Bad'}[status]!);
-    const mrow = al('HORIZONTAL', {name: 'Marker row'});
+    const mrow = al('HORIZONTAL', {name: 'Marker row', paddingLeft: Math.round(W * 0.55 - 1)});
     bar.appendChild(mrow);
-    spacer(mrow, 'Marker lead', W * 0.55 - 1, MH);
     const marker = figma.createRectangle();
     marker.name = 'Marker'; mrow.appendChild(marker);
     marker.resize(2, MH);
@@ -665,7 +660,7 @@ async function buildCompact(sec: any) {
   const row = await group(f, 'Component');
   const set = variants(comps, row, 'Chart/Compact range bar',
     'Maps to <m3-compact-range-bar>. Status → status="good|warn|bad" (Default = series 1). ' +
-    'Show marker → value; Show values → show-values. Set low/high/value by resizing the Lead, Range and Marker lead layers (widths are min…max percentages).', 1);
+    'Show marker → value; Show values → show-values. Set low/high with the Track left/right padding and the value with the Marker row left padding (px along the track).', 1);
   const mk = set.addComponentProperty('Show marker', 'BOOLEAN', true);
   const vk = set.addComponentProperty('Show values', 'BOOLEAN', true);
   const tk = set.addComponentProperty('Values', 'TEXT', '12 – 28');
@@ -686,16 +681,17 @@ async function buildCompact(sec: any) {
     const inst = set.children.find((c: any) => c.name === `Status=${s}`).createInstance();
     ex.appendChild(inst);
     setProp(inst, 'Values', v);
-    const W = inst.findOne((n: any) => n.name === 'Track').width;
-    const size = (name: string, w: number) => {
-      const n = inst.findOne((n: any) => n.name === name);
-      const want = Math.max(0.01, w);
-      n.layoutSizingHorizontal = 'FIXED';
-      n.resize(want, n.height);
-      if (Math.abs(n.width - want) > 0.5) n.resizeWithoutConstraints(want, n.height);
-      if (Math.abs(n.width - want) > 0.5) sizeMisses.push(`${s}/${name} ${Math.round(n.width)}≠${Math.round(want)}`);
+    const tr = inst.findOne((n: any) => n.name === 'Track');
+    const mr = inst.findOne((n: any) => n.name === 'Marker row');
+    const W = tr.width;
+    const pad = (n: any, side: string, v: number) => {
+      const want = Math.max(0, Math.round(v));
+      n[side] = want;
+      if (n[side] !== want) sizeMisses.push(`${s}/${n.name}.${side} ${n[side]}≠${want}`);
     };
-    size('Lead', W * x); size('Range', Math.max(4, W * w)); size('Marker lead', W * m - 1);
+    pad(tr, 'paddingLeft', W * x);
+    pad(tr, 'paddingRight', W * (1 - x - Math.max(w, 4 / W)));
+    pad(mr, 'paddingLeft', W * m - 1);
   }
   return {frame: f, note: '4 status variants, Show marker / Show values / Values properties; example widths ' +
     (sizeMisses.length ? `NOT applied: ${sizeMisses.join(', ')}` : 'applied')};
