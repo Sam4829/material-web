@@ -265,6 +265,14 @@ async function stepFrame(sec: any, key: string, title: string, intro: string) {
   return f;
 }
 
+/** Stack the kit frames in build order so a frame that grew never overlaps the next one. */
+function restack(sec: any) {
+  const kit = ORDER.map((k) => sec.children.find((n: any) => n.getPluginData(TAG) === k)).filter(Boolean);
+  if (!kit.length) return;
+  let y = Math.min(...kit.map((n: any) => n.y));
+  for (const n of kit) { n.y = y; y += n.height + 80; }
+}
+
 function fitSection(sec: any) {
   const kids = sec.children;
   const w = Math.max(sec.width, ...kids.map((n: any) => n.x + n.width + 64));
@@ -1021,7 +1029,7 @@ async function buildArcs(sec: any) {
 }
 
 // ---------------------------------------------------------------------------
-// Step 6: line, area, range line examples (frames made of part instances)
+// Step 6: line, area, range line (component set made of part instances)
 
 function path(plot: any, pts: [number, number][], close: string | null, name: string) {
   const v = figma.createVector();
@@ -1036,17 +1044,19 @@ function path(plot: any, pts: [number, number][], close: string | null, name: st
 }
 
 async function buildLines(sec: any) {
-  const f = await stepFrame(sec, 'lines', 'Line, area, range line (examples)',
-    'Example compositions, not components: m3-line-chart, m3-area-chart and m3-range-line-chart. ' +
-    'Lines are 2px with round joins; points use Chart/Point marker; area fill uses Opacity/Area; the range band uses Opacity/Band.');
-  const row = await group(f, 'Examples');
+  const f = await stepFrame(sec, 'lines', 'Line, area, range line',
+    'Templates for m3-line-chart, m3-area-chart and m3-range-line-chart. ' +
+    'Lines are 2px with round joins; points use Chart/Point marker; area fill uses Opacity/Area; the range band uses Opacity/Band. ' +
+    'Show active point toggles the keyboard-focus ring and tooltip.');
+  const row = await group(f, 'Templates');
+  const comps: any[] = [];
   const W = 560, H = 260;
   const m = {l: 40, t: 8, w: W - 48, h: H - 8 - 24};
   const marker = await part(sec, 'Chart/Point marker', {State: 'Default'});
   const xs = (n: number) => Array.from({length: n}, (_, i) => m.l + (i + 0.5) * (m.w / n));
   for (const kind of ['Line', 'Area', 'Range line']) {
     const groups = kind === 'Line' ? 2 : 1;
-    const {root, plot} = await shell(row, `Example / ${kind} chart`, `${kind} chart`, W, H, false);
+    const {root, plot} = await shell(row, `Type=${kind}`, `${kind} chart`, W, H, true);
     const vpos = await valueAxis(sec, plot, m, 100);
     const axis = await part(sec, 'Chart/Axis line', {Orientation: 'Horizontal'});
     const a = axis.createInstance(); plot.appendChild(a); a.resize(m.w, 1); a.x = m.l; a.y = m.t + m.h;
@@ -1081,15 +1091,23 @@ async function buildLines(sec: any) {
       // Active point with focus ring and tooltip, as on keyboard focus.
       const i = 2, x = X[i], y = vpos(DATA[0][i]);
       const ring = await part(sec, 'Chart/Focus ring');
-      const fr = ring.createInstance(); plot.appendChild(fr); fr.x = x - 8; fr.y = y - 8;
+      const fr = ring.createInstance(); plot.appendChild(fr); fr.x = x - 8; fr.y = y - 8; fr.name = 'Active point / ring';
       const tip = await part(sec, 'Chart/Tooltip');
-      const t = tip.createInstance(); plot.appendChild(t); t.x = x + 12; t.y = y - t.height - 8;
+      const t = tip.createInstance(); plot.appendChild(t); t.x = x + 12; t.y = y - t.height - 8; t.name = 'Active point / tooltip';
     }
     const leg = await legendRow(sec, groups === 2 ? ['North', 'South'] : ['North']);
     root.appendChild(leg);
     leg.layoutSizingHorizontal = 'FILL';
+    comps.push(root);
   }
-  return {frame: f, note: '3 example frames'};
+  const set = variants(comps, row, 'Chart/Line chart',
+    'Type=Line → m3-line-chart; Area → m3-area-chart; Range line → m3-range-line-chart. ' +
+    'Lines, points and bands are bound to Chart variables; points are Chart/Point marker instances.', 3);
+  await titleAndToggles(set);
+  const ap = set.addComponentProperty('Show active point', 'BOOLEAN', true);
+  for (const c of set.children)
+    for (const n of c.findAll((n: any) => n.name.startsWith('Active point /'))) n.componentPropertyReferences = {visible: ap};
+  return {frame: f, note: `${comps.length} variants`};
 }
 
 // ---------------------------------------------------------------------------
@@ -1101,9 +1119,9 @@ const ELEMENTS: [string, string][] = [
   ['Chart/Bar chart · Stacked', '<m3-stacked-bar-chart>'],
   ['Chart/Bar chart · Range', '<m3-range-bar-chart>'],
   ['Chart/Compact range bar', '<m3-compact-range-bar>'],
-  ['Example / Line chart', '<m3-line-chart>'],
-  ['Example / Area chart', '<m3-area-chart>'],
-  ['Example / Range line chart', '<m3-range-line-chart>'],
+  ['Chart/Line chart · Line', '<m3-line-chart>'],
+  ['Chart/Line chart · Area', '<m3-area-chart>'],
+  ['Chart/Line chart · Range line', '<m3-range-line-chart>'],
   ['Chart/Pie chart · Pie', '<m3-pie-chart>'],
   ['Chart/Pie chart · Donut', '<m3-donut-chart>'],
   ['Chart/Gauge', '<m3-gauge-chart>'],
@@ -1177,7 +1195,7 @@ async function run(step: string, sec: any): Promise<string> {
     case 'compact': { const r = await buildCompact(sec); return `Compact range bar built (${r.note}).`; }
     case 'bars': { const r = await buildBars(sec); return `Bar templates built (${r.note}).`; }
     case 'arcs': { const r = await buildArcs(sec); return `Pie/donut/gauge built (${r.note}).`; }
-    case 'lines': { const r = await buildLines(sec); return `Line examples built (${r.note}).`; }
+    case 'lines': { const r = await buildLines(sec); return `Line templates built (${r.note}).`; }
     case 'docs': { const r = await buildDocs(sec); return `Docs built (${r.note}).`; }
   }
   throw new Error(`Unknown step ${step}`);
@@ -1197,6 +1215,7 @@ figma.ui.onmessage = async (msg: {step: string}) => {
       // Every run syncs the variables first, so a single step never builds on stale values.
       if (s !== 'variables' && !Object.keys(VARS).length) out.push(await ensureVariables());
       out.push(await run(s, sec));
+      restack(sec);
       fitSection(sec);
     }
     const last = sec.children.find((n: any) => n.getPluginData(TAG) === steps[steps.length - 1]);

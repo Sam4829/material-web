@@ -29,7 +29,7 @@ after code changes.
 | 3 · Compact range bar | `Chart/Compact range bar`: Status variants, Show marker / Show values / Values properties, plus a table-column example. |
 | 4 · Bar chart templates | `Chart/Bar chart`: Simple, Grouped, Stacked, Horizontal, Range. Header with the library **Icon button**s, plot sized with `barLayout()`, legend. Title / Show toolbar / Show legend properties. |
 | 5 · Pie, donut, gauge | `Chart/Pie chart` (Pie, Donut) and `Chart/Gauge` (Semi/Full × status), from ellipse arcs. |
-| 6 · Line examples | Example frames for line, area and range line, built from part instances. |
+| 6 · Line, area, range line | `Chart/Line chart`: Line, Area, Range line, built from part instances. Title / Show toolbar / Show legend / Show active point properties. |
 | 7 · Docs | Bar rules text and quick-reference table from `BarRules.mdx`, and the Figma → `m3-*` element map. |
 
 **Build all** runs them in order. Each step tags its frame with plugin data and replaces only
