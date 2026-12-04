@@ -673,8 +673,9 @@ async function buildCompact(sec: any) {
   const ex = await group(f, 'Example: table column', 'VERTICAL');
   ex.itemSpacing = 8;
   const rows: [string, string, number, number, number][] = [
-    ['Default', '12 – 28', 0.3, 0.4, 0.55], ['Good', '40 – 65', 0.4, 0.25, 0.5],
-    ['Warn', '5 – 9', 0.05, 0.08, 0.07], ['Bad', '70 – 98', 0.7, 0.28, 0.9],
+    // [status, label, low, high − low, value] on a 0–100 scale; the bar matches the label.
+    ['Default', '12 – 28', 0.12, 0.16, 0.2], ['Good', '40 – 65', 0.4, 0.25, 0.5],
+    ['Warn', '5 – 9', 0.05, 0.04, 0.07], ['Bad', '70 – 98', 0.7, 0.28, 0.9],
   ];
   const sizeMisses: string[] = [];
   for (const [s, v, x, w, m] of rows) {
