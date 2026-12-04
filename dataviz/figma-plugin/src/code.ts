@@ -617,7 +617,8 @@ async function buildCompact(sec: any) {
     // The marker row overlaps the track so the 16px marker centres on the 8px track.
     const MH = 16;
     const W = 240 - 12 - 56; // component width − gap − values column
-    const bar = al('VERTICAL', {name: 'Bar', itemSpacing: -(T / 2 + MH / 2)});
+    // paddingTop centres the track in a box as tall as the marker, so it lines up with the text.
+    const bar = al('VERTICAL', {name: 'Bar', itemSpacing: -(T / 2 + MH / 2), paddingTop: (MH - T) / 2});
     bar.counterAxisAlignItems = 'MIN';
     c.appendChild(bar);
     bar.layoutSizingHorizontal = 'FILL';
@@ -680,15 +681,24 @@ async function buildCompact(sec: any) {
     ['Default', '12 – 28', 0.3, 0.4, 0.55], ['Good', '40 – 65', 0.4, 0.25, 0.5],
     ['Warn', '5 – 9', 0.05, 0.08, 0.07], ['Bad', '70 – 98', 0.7, 0.28, 0.9],
   ];
+  const sizeMisses: string[] = [];
   for (const [s, v, x, w, m] of rows) {
     const inst = set.children.find((c: any) => c.name === `Status=${s}`).createInstance();
     ex.appendChild(inst);
     setProp(inst, 'Values', v);
     const W = inst.findOne((n: any) => n.name === 'Track').width;
-    const size = (name: string, w: number) => { const n = inst.findOne((n: any) => n.name === name); n.resize(Math.max(0.01, w), n.height); };
+    const size = (name: string, w: number) => {
+      const n = inst.findOne((n: any) => n.name === name);
+      const want = Math.max(0.01, w);
+      n.layoutSizingHorizontal = 'FIXED';
+      n.resize(want, n.height);
+      if (Math.abs(n.width - want) > 0.5) n.resizeWithoutConstraints(want, n.height);
+      if (Math.abs(n.width - want) > 0.5) sizeMisses.push(`${s}/${name} ${Math.round(n.width)}≠${Math.round(want)}`);
+    };
     size('Lead', W * x); size('Range', Math.max(4, W * w)); size('Marker lead', W * m - 1);
   }
-  return {frame: f, note: '4 status variants, Show marker / Show values / Values properties'};
+  return {frame: f, note: '4 status variants, Show marker / Show values / Values properties; example widths ' +
+    (sizeMisses.length ? `NOT applied: ${sizeMisses.join(', ')}` : 'applied')};
 }
 
 // ---------------------------------------------------------------------------
