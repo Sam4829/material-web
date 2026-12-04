@@ -184,6 +184,8 @@ See `figma-plugin/README.md`.
   aliasing the file's `BrandColors/Schemes/*`, bar-rule numbers, radii aliasing `Primitives/Corner/*`,
   opacities. Every Figma fill is bound to it. The file's own `Extended Colors/DataViz/*` (5 colours,
   same in every brand) is left alone; the owner chose our 8-series palette instead.
+- Gotcha: Figma reads an opacity variable as a percentage, so `Opacity/*` hold 30, not 0.3. Every
+  plugin run syncs the raw numbers (bar rules, opacities) to the code; aliases are left alone.
 - Reused as-is: the file's Filter chip (legend), Icon button (toolbar).
 - Each plugin step tags its frame (`m3kit` plugin data) and only replaces that frame.
 - The plugin is tested against a mock of the Plugin API only; check it in Figma after changes.
