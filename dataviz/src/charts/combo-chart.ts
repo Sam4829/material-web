@@ -55,7 +55,7 @@ export class M3ComboChart extends BarChartBase {
       const a = p.vpos(0), b = p.vpos(v);
       const neg = v < 0;
       pois.push({
-        x: x0 + layout.thickness / 2, y: b, title, group: g,
+        x: x0 + layout.thickness / 2, y: b, title, group: g, key: keyOf(dv),
         items: [{label: g, value: this.valueText(v, g), color: c}], label: `${title}, ${g}: ${this.valueText(v, g)}`,
       });
       bars.push(svg`<path d=${barPath(x0, Math.min(a, b), layout.thickness, Math.abs(a - b), neg ? 'bottom' : 'top', r)}

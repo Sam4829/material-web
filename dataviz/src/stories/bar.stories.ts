@@ -12,10 +12,10 @@ Compares a single value across categories. \`<m3-bar-chart>\`
 \`left\` for horizontal bars (better for long category names).
 
 **Tokens:** bars use \`--m3-chart-series-1\` (\`md.sys.color.primary\`), with the data end rounded to
-\`md.sys.shape.corner.extra-small\`. Grid lines use \`outline-variant\` and axes use \`outline\`.
+\`md.sys.shape.corner.extra-small\`. The plot frame and gridlines use \`--m3-chart-grid\` (\`outline-variant\`).
 
-**Interaction:** hover or use the arrow keys to see a tooltip (M3 plain tooltip, \`inverse-surface\`).
-The toolbar opens the data as a table (\`md-dialog\`) or downloads CSV (\`md-menu\`).`),
+**Interaction:** hover or use the arrow keys to see a tooltip (M3 plain tooltip, \`inverse-surface\`);
+the hovered bar darkens. The toolbar opens the data as a table (\`md-dialog\`).`),
 };
 
 export const Vertical: Story = {

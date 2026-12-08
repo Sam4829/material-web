@@ -125,11 +125,13 @@ export abstract class CartesianChart extends BaseChart {
     const leftTicks = leftConf.scaleType === 'labels'
       ? this.categories(domainOf)
       : (domainAxis === 'left' ? [] : valueScale.ticks(5).map((v) => this.tickText(v, leftConf)));
+    // Figma template: tick labels 8px from the frame (y) / 4px below it (x, 16px line);
+    // axis titles are a 16px line 8px beyond the tick labels.
     const maxLeft = Math.max(16, ...leftTicks.map((s) => textWidth(String(s))));
-    const ml = Math.min(width * 0.35, maxLeft + 12) + (left.title ? 22 : 0);
-    const mb = 24 + (bottom.title ? 22 : 0);
-    const mt = 12;
-    const mr = bottom.scaleType === 'labels' ? 8 : 24;
+    const ml = Math.min(width * 0.35, maxLeft + 8) + (left.title ? 24 : 0);
+    const mb = 20 + (bottom.title ? 24 : 0);
+    const mt = 8;
+    const mr = bottom.scaleType === 'labels' ? 1 : 24;
     const w = Math.max(10, width - ml - mr);
     const h = Math.max(10, height - mt - mb);
 
@@ -174,13 +176,14 @@ export abstract class CartesianChart extends BaseChart {
       ? svg`<line class="ruler" x1=${a.x - ml} x2=${a.x - ml} y1="0" y2=${h}></line>` : nothing;
     const content = svg`<g transform="translate(${ml},${mt})">
       ${this.renderGrid(p)}
+      ${this.renderFrame(p)}
       ${ruler}
       ${this.renderAxis('bottom', p, bottom)}
       ${this.renderAxis('left', p, left)}
       ${series.content}
       ${this.renderZeroLine(p)}
       ${this.renderThresholds(p)}
-      ${this.renderAxisTitles(p, ml, left, bottom)}
+      ${this.renderAxisTitles(p, ml, width, left, bottom)}
     </g>`;
     return {content, pois};
   }
@@ -219,12 +222,33 @@ export abstract class CartesianChart extends BaseChart {
   protected showValueGrid = true;
   protected showDomainGrid = false;
 
+  protected override get hasAxisTitles(): boolean {
+    const {left, bottom} = this.axes;
+    return !!(left.title || bottom.title);
+  }
+
+  /**
+   * Plot frame, always drawn whatever the options: left and bottom edges in the
+   * solid grid colour, top and right edges at grid-opacity.
+   */
+  protected renderFrame(p: Plot) {
+    return svg`<g aria-hidden="true">
+      <line class="frame-edge" x1="0" x2=${p.w} y1="0.5" y2="0.5"></line>
+      <line class="frame-edge" x1=${p.w - 0.5} x2=${p.w - 0.5} y1="0" y2=${p.h}></line>
+      <line class="axis-line" x1="0.5" x2="0.5" y1="0" y2=${p.h}></line>
+      <line class="axis-line" x1="0" x2=${p.w} y1=${p.h - 0.5} y2=${p.h - 0.5}></line>
+    </g>`;
+  }
+
   protected renderGrid(p: Plot) {
     if (this.options.grid?.enabled === false) return nothing;
     const lines: TemplateResult[] = [];
     const add = (pos: AxisPosition) => {
       const conf = pos === 'bottom' ? this.axes.bottom : this.axes.left;
+      const len = pos === 'left' ? p.h : p.w;
       for (const t of this.ticksFor(pos, p, conf)) {
+        // The frame already draws the plot edges.
+        if (t.at <= 0.5 || t.at >= len - 0.5) continue;
         lines.push(pos === 'left'
           ? svg`<line class="grid-line" x1="0" x2=${p.w} y1=${t.at} y2=${t.at}></line>`
           : svg`<line class="grid-line" y1="0" y2=${p.h} x1=${t.at} x2=${t.at}></line>`);
@@ -238,15 +262,13 @@ export abstract class CartesianChart extends BaseChart {
 
   protected renderAxis(pos: AxisPosition, p: Plot, conf: AxisOptions) {
     const ticks = this.ticksFor(pos, p, conf);
-    const isDomain = pos === p.domainAxis;
+    // Axis lines are part of the frame (renderFrame).
     if (pos === 'bottom') {
       return svg`<g aria-hidden="true">
-        ${isDomain ? svg`<line class="axis-line" x1="0" x2=${p.w} y1=${p.h} y2=${p.h}></line>` : nothing}
         ${ticks.map((t) => svg`<text class="tick" x=${t.at} y=${p.h + 16} text-anchor="middle">${t.text}</text>`)}
       </g>`;
     }
     return svg`<g aria-hidden="true">
-      ${isDomain ? svg`<line class="axis-line" x1="0" x2="0" y1="0" y2=${p.h}></line>` : nothing}
       ${ticks.map((t) => svg`<text class="tick" x="-8" y=${t.at} dy="0.32em" text-anchor="end">${t.text}</text>`)}
     </g>`;
   }
@@ -276,10 +298,11 @@ export abstract class CartesianChart extends BaseChart {
     });
   }
 
-  protected renderAxisTitles(p: Plot, ml: number, left: AxisOptions, bottom: AxisOptions) {
+  /** Axis titles: bottom one centred on the panel (as in Figma), left one rotated at the panel edge. */
+  protected renderAxisTitles(p: Plot, ml: number, width: number, left: AxisOptions, bottom: AxisOptions) {
     return svg`
-      ${bottom.title ? svg`<text class="axis-title" x=${p.w / 2} y=${p.h + 40} text-anchor="middle">${bottom.title}</text>` : nothing}
-      ${left.title ? svg`<text class="axis-title" transform="rotate(-90)" x=${-p.h / 2} y=${-ml + 14} text-anchor="middle">${left.title}</text>` : nothing}`;
+      ${bottom.title ? svg`<text class="axis-title" x=${width / 2 - ml} y=${p.h + 40} text-anchor="middle">${bottom.title}</text>` : nothing}
+      ${left.title ? svg`<text class="axis-title" transform="rotate(-90)" x=${-p.h / 2} y=${-ml + 12} text-anchor="middle">${left.title}</text>` : nothing}`;
   }
 
   /** Tooltip title text for a domain value. */

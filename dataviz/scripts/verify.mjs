@@ -94,13 +94,20 @@ try {
   const index = JSON.parse(await readFile(join(STATIC, 'index.json'), 'utf8'));
   const stories = Object.values(index.entries).filter((e) => e.type === 'story');
   const broken = [];
+  const gradients = [];
   for (const s of stories) {
     errors = [];
     await go(s.id);
     if (SHOTS) await page.screenshot({path: join(SHOTS, `${s.id}.png`), fullPage: true});
     if (errors.length) broken.push(`${s.id}: ${errors.join(' | ')}`);
+    // Solid colours only: no SVG gradients and no CSS gradient backgrounds in any chart.
+    const found = await page.evaluate(() => [...document.querySelectorAll('*')].filter((e) => e.shadowRoot)
+      .some((e) => e.shadowRoot.querySelector('linearGradient, radialGradient') ||
+        [...e.shadowRoot.querySelectorAll('*')].some((n) => /gradient\(/.test(getComputedStyle(n).backgroundImage))));
+    if (found) gradients.push(s.id);
   }
   check(`${stories.length} stories render without errors`, !broken.length, broken.join('\n      '));
+  check('no story uses a gradient', !gradients.length, gradients.join(', '));
 
   // 2. Interaction ------------------------------------------------------------------------
   await go('charts-bar-grouped--vertical');
@@ -109,12 +116,39 @@ try {
   await bar.hover();
   await page.waitForTimeout(300);
   check('bar hover shows tooltip', (await tooltip('m3-grouped-bar-chart')).length > 0);
-  check('bar hover dims other bars', await inShadow('m3-grouped-bar-chart', (r) => r.querySelectorAll('path.dim').length) > 0);
+  const hovered = await inShadow('m3-grouped-bar-chart', (r) => r.querySelectorAll('path.hover').length);
+  check('bar hover darkens only the hovered bar', hovered === 1, `${hovered} darkened`);
+  check('nothing fades on hover', await inShadow('m3-grouped-bar-chart', (r) =>
+    [...r.querySelectorAll('.mark')].every((m) => getComputedStyle(m).opacity === '1')));
+  await page.mouse.move(0, 0);
+  await page.locator('m3-grouped-bar-chart .legend-item').first().hover();
+  await page.waitForTimeout(300);
+  const groupHover = await inShadow('m3-grouped-bar-chart', (r) => r.querySelectorAll('path.hover').length);
+  check('legend hover darkens its series', groupHover > 1, `${groupHover} bars`);
   const before = await inShadow('m3-grouped-bar-chart', (r) => r.querySelectorAll('path.mark').length);
-  await page.locator('m3-grouped-bar-chart md-filter-chip').first().click();
+  await page.locator('m3-grouped-bar-chart .legend-item').first().click();
   await page.waitForTimeout(400);
   const after = await inShadow('m3-grouped-bar-chart', (r) => r.querySelectorAll('path.mark').length);
-  check('legend chip hides a group', after < before && after > 0, `${before} → ${after} bars`);
+  check('legend item hides a group', after < before && after > 0, `${before} → ${after} bars`);
+  check('plot frame has 4 edges', await inShadow('m3-grouped-bar-chart', (r) =>
+    r.querySelectorAll('.frame-edge').length === 2 && r.querySelectorAll('.axis-line').length === 2));
+
+  await go('charts-area-stacked--time-series');
+  const seps = await inShadow('m3-stacked-area-chart', (r) => [r.querySelectorAll('.area-separator').length, r.querySelectorAll('path.area').length]);
+  check('stacked area bands have separators', seps[0] > 0 && seps[0] === seps[1], `${seps[0]} separators, ${seps[1]} bands`);
+
+  for (const [id, want] of [['foundations-chart-template--axis-titles-legend-left', 'left'], ['foundations-chart-template--axis-titles-legend-centered', 'center']]) {
+    await go(id);
+    const ok = await inShadow('m3-bar-chart', (r, w) => {
+      const lg = r.querySelector('.legend'), plot = r.querySelector('.plot-box');
+      if (!lg || !plot) return false;
+      const a = lg.getBoundingClientRect(), b = plot.getBoundingClientRect();
+      if (w === 'left') return a.right <= b.left && lg.classList.contains('vertical');
+      const item = lg.querySelector('.legend-item').getBoundingClientRect();
+      return a.top >= b.bottom && Math.abs((item.left - a.left) - (a.right - item.right)) < 2;
+    }, want);
+    check(`template legend ${want}`, ok);
+  }
 
   await go('charts-line--time-series');
   await inShadow('m3-line-chart', (r) => r.querySelector('.plot').focus());
@@ -125,10 +159,7 @@ try {
   check('focus marker and ruler drawn', await inShadow('m3-line-chart', (r) => !!r.querySelector('.focus-marker') && !!r.querySelector('.ruler')));
 
   await go('charts-bar-simple--vertical');
-  await inShadow('m3-bar-chart', (r) => r.querySelectorAll('md-icon-button')[1].click());
-  await page.waitForTimeout(500);
-  check('toolbar menu opens', await inShadow('m3-bar-chart', (r) => r.querySelector('md-menu').open));
-  await page.keyboard.press('Escape');
+  check('toolbar has one button', await inShadow('m3-bar-chart', (r) => r.querySelectorAll('md-icon-button').length === 1));
   await inShadow('m3-bar-chart', (r) => r.querySelectorAll('md-icon-button')[0].click());
   await page.waitForTimeout(800);
   check('data table dialog opens', await inShadow('m3-bar-chart', (r) => r.querySelector('md-dialog').open));
@@ -153,10 +184,10 @@ try {
   await page.waitForTimeout(300);
   check('range line keyboard tooltip shows range', (await tooltip('m3-range-line-chart')).includes('–'));
   const bandsBefore = await inShadow('m3-range-line-chart', (r) => r.querySelectorAll('path.band').length);
-  await page.locator('m3-range-line-chart md-filter-chip').first().click();
+  await page.locator('m3-range-line-chart .legend-item').first().click();
   await page.waitForTimeout(300);
   const bandsAfter = await inShadow('m3-range-line-chart', (r) => r.querySelectorAll('path.band').length);
-  check('legend chip hides a band', bandsAfter === bandsBefore - 1, `${bandsBefore} → ${bandsAfter}`);
+  check('legend item hides a band', bandsAfter === bandsBefore - 1, `${bandsBefore} → ${bandsAfter}`);
 
   await go('charts-bar-compact-range--default');
   const aria = await inShadow('m3-compact-range-bar', (r) => r.querySelector('[role=img]').getAttribute('aria-label'));

@@ -22,15 +22,28 @@ Elements: `m3-bar-chart`, `m3-grouped-bar-chart`, `m3-stacked-bar-chart`, `m3-ra
 - **Theme:** M3 **baseline light is the default, no dark mode**. Use the existing `--md-sys-color-*` roles.
   Add extended colours only where M3 has no role. Never hard-code a colour or radius: always go through
   a token, because the charts are re-themed (see "Brand themes" below).
-- **Reuse material-web as-is:** `md-filter-chip`/`md-chip-set` (legend), `md-icon-button`,
-  `md-menu`/`md-menu-item` (toolbar), `md-dialog` + `md-text-button` (data table),
-  `md-outlined-card` (labs, stories only). Don't restyle or fork them.
+- **Reuse material-web as-is:** `md-icon-button` (toolbar: one "Show as table" button),
+  `md-dialog` + `md-text-button` (data table), `md-outlined-card` (labs, stories only). Don't
+  restyle or fork them. The legend is our own dot + label `<button>` (the Figma template's legend has
+  no chip container or hover state), so `md-filter-chip` and `md-menu` are no longer used. CSV export
+  stays available as `exportCsv()`.
 - **Carbon Charts is the reference** for which charts exist and their options. **Basic variants
   only**: no exotic options.
 - **Carbon data format:** rows `{group, key | date, value}`; ranges use `value: [lo, hi]`; the
   range line uses `bounds: {lowerBoundMapsTo, upperBoundMapsTo}` (default `min` / `max`).
   Options mirror carbon names (`axes.left.mapsTo`, `scaleType`, `thresholds`, `legend`, `toolbar`).
-- **Bare charts:** no card or container around a chart. The page puts it in a card if it wants one.
+- **Chart template (Figma `qJXmoSxJitseac7mkSTBJP`, node 16-699):** every chart sits in a panel
+  (`--m3-chart-container` = `surface-container-low`, 16px padding, sections 16px apart or 8px with axis
+  titles); `options.container: false` gives a bare chart. Header 40px, title in title-medium emphasized.
+  The plot frame is always drawn: left/bottom edges in `grid`, top/right edges and gridlines in `grid` at
+  `grid-opacity`. Tick labels, legend text and the toolbar icon use `label`; axis titles use `title`.
+  Legend: bottom-left default, `legend.alignment: 'center'`, or `legend.position: 'left'`. Options
+  switch parts on and off; the layout and colours don't change. See "Foundations/Chart template".
+- **Solid colours only, no gradients** anywhere (marks, areas, loading skeleton). A single area is one
+  flat fill at `area-opacity`; stacked areas are fully solid, divided by a 0.5px `mark-separator` line
+  (`area-separator`), with no coloured top line.
+- **Hover darkens, nothing fades:** the hovered mark (or the series of a hovered legend item) gets
+  `filter: brightness(--m3-chart-hover-brightness)` (0.85 = 15% darker). Other marks keep their colour.
 - **Generated palette** (see below), validated for contrast and colour-blindness.
 - **Shapes are themeable:** bar radius follows `--m3-chart-bar-shape` → `--md-sys-shape-corner-extra-small`
   (4px baseline); compact bars and gauge ends follow `--md-sys-shape-corner-full`. A brand with 0 radius gets
@@ -69,8 +82,10 @@ scripts/        generate-palette.mjs, color-check.mjs, verify.mjs,
   position, tooltip title and items, and the screen-reader `label`. Hover modes (`mark`,
   `nearest-x`, `nearest`), arrow-key navigation, the focus marker and the live region all use it.
   Call `this.activate(i)` from `@pointerenter` on a mark.
-- **Dimming:** wrap marks in `class=${this.markClass(group, key)}`. It handles legend hover and
-  active-point dimming, and ignores hidden groups.
+- **Hover:** wrap marks in `class=${this.markClass(group, key)}`. It adds `hover` to the mark under the
+  pointer and to a hovered legend item's series. Per-datum marks must pass a `key` and their POI must
+  carry the same `key`, or a single-series hover darkens every mark. Marks without a key (a whole line
+  or area layer) only match POIs without a key.
 - **Bars:** always size with `barLayout(slot, count)` and draw with `barPath(x, y, w, h, end, this.barRadius)`
   (`end`: `top|bottom|left|right|none|all`). Never hard-code thickness or radius. `barRadius` /
   `fullRadius` read the shape tokens once per update, so brands with 0 radius get square marks.
@@ -128,16 +143,19 @@ Simply Healthcare, Sydney, UniCare, Wellpoint. All 10 currently pass the palette
   and remounts the story with `keyed`, because radii are read once per update). The library itself
   ships no brand data; an app themes it by setting the same CSS custom properties.
 - **Token changes made for brands:** `--m3-chart-track` uses `primary-fixed` (primary on it is ≥ 3:1 for
-  all brands); selected legend chips use `legend-selected-container` / `legend-selected-text`
-  (`primary-container` / `on-primary-container`) via md-filter-chip's own tokens.
+  all brands).
 
 ## Gotchas already hit
 
-- `md-filter-chip` fires **no `change` event**. The legend listens to `@click` and reads
-  `currentTarget.selected`. Reset `hoveredGroup` when toggling, or everything stays dimmed.
+- Reset `hoveredGroup` when a legend item toggles a series off, or its (now hidden) series stays
+  "hovered". The plot width comes from a ResizeObserver on `.plot-box`, not the host, so a left legend
+  and the panel padding are already subtracted.
+- In the Figma template some layers are bound to a Material library's scheme colours instead of the
+  Chart variables (panel, tick labels, legend text, icon). The code uses the Chart tokens; don't copy
+  those hex values. Legend text bound to `On Secondary Container` would turn white in Polaris brands.
 - `scale.nice()` must use the **same tick count** as the tick labels (`tickCount()`), or end ticks
   go missing.
-- Don't name a member `id` (clashes with `HTMLElement.id`). Use `chartUid`.
+- Don't name a member `id` (clashes with `HTMLElement.id`).
 - Lines/markers drawn over bars need `pointer-events: none`, or they block hover.
 - Range tooltip rows use `y: Infinity` so the focus ring doesn't sit on the band edge.
 - `DataRow.value` is `number | [number, number] | null`. Use `formatAny` for display.
@@ -156,12 +174,17 @@ npm run brands             # regenerate Polaris brand themes (needs the token ex
 npm run storybook          # dev server on :6006
 ```
 
+Reading a Figma design: the Figma MCP is blocked in this org. From `PolarisDesignSystem/`, run
+`python3 scripts/figma_chart_export.py <file-key> <node-id>` (token in `.env` as `FIGMA_TOKEN`). It writes
+`figma-export/<node>/specs.json` (colours, variables, spacing, type, sizes per layer) and `variables.json`.
+
 `verify` needs Playwright's Chromium (`npx playwright install chromium`). If that build isn't
 installed but another Chromium is, set `CHROMIUM_PATH=/path/to/chrome`. It ignores the browser's
 `/favicon.ico` probe and reports any other failed request with its URL.
 
 `verify` checks that every story renders with no console errors, plus tooltips, legend, keyboard,
-live region, menu, dialog, range charts and the compact bar. It also checks that rendered bar sizes
+live region, dialog, range charts and the compact bar, plus the template rules: hover darkens only the
+hovered mark, the plot frame has 4 edges, stacked areas have separators and no story uses a gradient. It also checks that rendered bar sizes
 match `bar-rules.ts`. Add a check there when you add interactive behaviour. There are no unit
 tests yet.
 
@@ -192,7 +215,9 @@ See `figma-plugin/README.md`.
   same in every brand) is left alone; the owner chose our 8-series palette instead.
 - Gotcha: Figma reads an opacity variable as a percentage, so `Opacity/*` hold 30, not 0.3. Every
   plugin run syncs the raw numbers (bar rules, opacities) to the code; aliases are left alone.
-- Reused as-is: the file's Filter chip (legend), Icon button (toolbar).
+- Reused as-is: the file's Icon button (toolbar). The plugin still draws a Filter chip legend and an
+  `Opacity/Dim` variable from before the chart template; update it to the dot + label legend and the
+  `Container` / `Grid opacity` / `Hover brightness` variables before the next run.
 - Each plugin step tags its frame (`m3kit` plugin data) and only replaces that frame.
 - The plugin is tested against a mock of the Plugin API only; check it in Figma after changes.
 - Unit tests (for example `barLayout`, `rangeOf`, formatters) are not written yet.

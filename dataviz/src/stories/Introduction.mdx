@@ -10,11 +10,13 @@ Data visualization components for **Material 3**, built with Lit and
 
 - **Baseline light theme.** Colours come from M3 baseline system tokens, plus generated extended
   colours where the system roles run out. There is no dark mode.
-- **Built from material-web components.** Legends are `md-filter-chip`s, the toolbar uses
-  `md-icon-button` and `md-menu`, and the data table opens in an `md-dialog`.
+- **Built from material-web components.** The toolbar uses `md-icon-button` and the data table
+  opens in an `md-dialog`. The legend is a row of dot + label buttons.
 - **Carbon data format.** Rows look like `{group, key | date, value}`, and options use carbon's
   `axes.left` / `axes.bottom` with `mapsTo` and `scaleType`.
-- **No container.** Charts render without a card. Wrap them in `md-outlined-card` or anything else.
+- **One template.** Every chart sits in a panel (`surface-container-low`, 16px padding) with the same
+  header, plot frame and legend. Set `container: false` for a bare chart. See **Foundations/Chart template**.
+- **Solid colours only.** No gradients. Hovering darkens the hovered mark; nothing else fades.
 
 ## Components
 
@@ -67,10 +69,12 @@ Data visualization components for **Material 3**, built with Lit and
 ## Shared behaviour
 
 - **Tooltip:** follows the M3 plain tooltip (`inverse-surface`, `body-small`) and lists several series when needed.
-- **Legend:** filter chips toggle series. Hovering or focusing a chip highlights that series.
+- **Legend:** a dot + label per series toggles it on click. Hovering or focusing an item darkens that
+  series. Place it with `legend: {position: 'bottom' | 'top' | 'left', alignment: 'left' | 'center'}`.
 - **Keyboard:** Tab focuses the plot, arrow keys move between data points (Home/End jump to the ends,
   Escape clears), and a live region announces each value.
-- **Toolbar:** show the data as a table, or download it as CSV. Disable with `toolbar: {enabled: false}`.
+- **Toolbar:** one button shows the data as a table. Disable with `toolbar: {enabled: false}`.
+  `chart.exportCsv()` downloads the data as CSV.
 - **States:** `data.loading` shows a skeleton. There are also messages for no data and for all series hidden.
 - **Motion:** entry animations use M3 emphasized-decelerate easing. They are turned off with
   `prefers-reduced-motion` or `animations: false`.

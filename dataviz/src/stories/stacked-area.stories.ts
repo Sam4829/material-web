@@ -8,7 +8,8 @@ Stacks series to show the total over time and each part's contribution. \`<m3-st
 
 **When to use:** totals over time with a few components. Only the bottom layer has a flat baseline.
 
-**Tokens:** layers use \`--m3-chart-stacked-area-opacity\` (0.7) with a line on each layer's top edge.
+**Tokens:** layers are solid series colours divided by a 0.5px \`--m3-chart-mark-separator\` line
+(\`--m3-chart-area-separator\`). No gradients.
 The tooltip lists each layer's own value and the total.`),
 };
 

@@ -4,18 +4,14 @@ import {classMap} from 'lit/directives/class-map.js';
 import {styleMap} from 'lit/directives/style-map.js';
 
 import '@material/web/button/text-button.js';
-import '@material/web/chips/chip-set.js';
-import '@material/web/chips/filter-chip.js';
 import '@material/web/dialog/dialog.js';
 import '@material/web/icon/icon.js';
 import '@material/web/iconbutton/icon-button.js';
-import '@material/web/menu/menu-item.js';
-import '@material/web/menu/menu.js';
 
 import {motion, seriesColor, tk, typescale} from '../tokens/tokens.js';
 import {BAR_RULES} from '../tokens/bar-rules.js';
 import {formatAny} from './format.js';
-import {ICON_DOWNLOAD, ICON_MORE, ICON_TABLE} from './icons.js';
+import {ICON_TABLE} from './icons.js';
 import type {ChartOptions, DataRow, Poi} from './types.js';
 
 export type HoverMode = 'mark' | 'nearest-x' | 'nearest-y' | 'nearest' | 'none';
@@ -25,11 +21,10 @@ export interface DrawResult {
   pois: Poi[];
 }
 
-let uidCounter = 0;
-
 /**
- * Shared chart shell. Owns: data normalisation, sizing, title, toolbar
- * (table view + CSV export), legend (md-filter-chip), tooltip, keyboard
+ * Shared chart shell. Owns: data normalisation, sizing, the panel (container
+ * fill + padding), title, toolbar (table view; CSV export via `exportCsv()`),
+ * legend (dot + label buttons, bottom/top/left), tooltip, keyboard
  * navigation across points of interest, highlight/dim state, loading and
  * empty states, and a screen-reader data table.
  *
@@ -49,6 +44,8 @@ export abstract class BaseChart extends LitElement {
   @state() private keyboardActive = false;
 
   @query('.plot') private plotEl!: HTMLElement;
+  /** Element whose width the plot fills (the panel minus a left legend). */
+  private observed?: Element;
   @query('md-dialog') private dialogEl!: HTMLElement & {show(): void; close(): void};
 
   /** Human-readable chart type used in the accessible summary. */
@@ -59,42 +56,62 @@ export abstract class BaseChart extends LitElement {
   protected toolbarDefault = true;
   protected pois: Poi[] = [];
   private resizeObserver?: ResizeObserver;
-  private readonly chartUid = `m3c${uidCounter++}`;
 
   static override styles = css`
+    /* Panel (Figma template): container fill, 16px padding, sections 16px apart
+       (8px when axis titles are shown). options.container = false gives a bare chart. */
     :host {
       ${motion}
       display: block;
       position: relative;
+      box-sizing: border-box;
+      padding: 16px;
+      background: ${tk('container')};
       color: ${tk('label')};
       ${typescale('label-small')}
     }
+    :host([bare]) { padding: 0; background: none; }
     :host([hidden]) { display: none; }
-    .header { display: flex; align-items: center; gap: 8px; min-height: 40px; }
-    .title { flex: 1; margin: 0; color: ${tk('title')}; ${typescale('title-medium')} }
+    .stack { display: flex; flex-direction: column; gap: 16px; }
+    .stack.tight { gap: 8px; }
+    .row { display: flex; align-items: flex-start; gap: 8px; }
+    .plot-box { flex: 1; min-width: 0; }
+    .header { display: flex; align-items: center; gap: 8px; height: 40px;
+      box-sizing: border-box; padding-bottom: 8px; }
+    .title { flex: 1; margin: 0; color: ${tk('title')}; ${typescale('title-medium-emphasized')} }
     .toolbar { display: flex; margin-inline-start: auto; position: relative; }
-    md-icon-button { --md-icon-button-icon-color: ${tk('label')}; }
-    md-chip-set { margin-block: 8px;
-      /* Selected legend pills use primary-container (md-filter-chip's own tokens). */
-      --md-filter-chip-selected-container-color: ${tk('legend-selected-container')};
-      --md-filter-chip-selected-label-text-color: ${tk('legend-selected-text')};
-      --md-filter-chip-selected-hover-label-text-color: ${tk('legend-selected-text')};
-      --md-filter-chip-selected-focus-label-text-color: ${tk('legend-selected-text')};
-      --md-filter-chip-selected-pressed-label-text-color: ${tk('legend-selected-text')};
-      --md-filter-chip-selected-hover-state-layer-color: ${tk('legend-selected-text')};
-      --md-filter-chip-selected-pressed-state-layer-color: ${tk('legend-selected-text')}; }
-    .swatch { display: block; width: 12px; height: 12px; box-sizing: border-box;
-      border-radius: 2px; border: 2px solid var(--_c); }
-    .swatch.on { background: var(--_c); }
+    md-icon-button { --md-icon-button-icon-color: ${tk('label')};
+      --md-icon-button-icon-size: 20px;
+      --md-icon-button-state-layer-width: 32px; --md-icon-button-state-layer-height: 32px;
+      width: 32px; height: 32px; }
+
+    /* Legend: dot + label, no hover styling. Click toggles the series. */
+    .legend { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; padding: 0; }
+    .legend.center { justify-content: center; }
+    .legend.vertical { flex-direction: column; flex-wrap: nowrap; flex: none; }
+    .legend-item { appearance: none; border: 0; margin: 0; background: none; cursor: pointer;
+      display: inline-flex; align-items: center; gap: 8px; height: 24px; padding: 4px;
+      box-sizing: border-box; border-radius: var(--md-sys-shape-corner-extra-small, 4px);
+      color: ${tk('label')}; ${typescale('label-small')} white-space: nowrap; }
+    .legend-item:focus-visible { outline: 2px solid ${tk('focus')}; outline-offset: 0; }
+    .legend-item .dot { width: 14px; height: 14px; flex: none; box-sizing: border-box;
+      border-radius: 50%; border: 2px solid var(--_c); background: var(--_c); }
+    .legend-item[aria-pressed='false'] .dot { background: none; }
+    .legend-item[aria-pressed='false'] .text { text-decoration: line-through; }
+
     .plot { position: relative; outline: none; border-radius: 4px; }
     .plot:focus-visible { box-shadow: 0 0 0 2px ${tk('focus')}; }
     svg.chart { display: block; overflow: visible; }
 
     /* chart chrome */
-    .axis-line, .zero-line { stroke: ${tk('axis')}; stroke-width: 1; shape-rendering: crispEdges; }
-    .grid-line { stroke: ${tk('grid')}; stroke-width: 1; shape-rendering: crispEdges; }
+    /* Plot frame: left + bottom edges solid grid colour; top + right edges and
+       gridlines at grid-opacity. The darker axis colour is for the zero line and ruler. */
+    .axis-line { stroke: ${tk('grid')}; stroke-width: 1; shape-rendering: crispEdges; }
+    .zero-line { stroke: ${tk('axis')}; stroke-width: 1; shape-rendering: crispEdges; }
+    .grid-line, .frame-edge { stroke: ${tk('grid')}; stroke-opacity: ${tk('grid-opacity')};
+      stroke-width: 1; shape-rendering: crispEdges; }
     .tick { fill: ${tk('label')}; ${typescale('label-small')} }
-    .axis-title { fill: ${tk('title')}; ${typescale('label-medium')} }
+    .axis-title { fill: ${tk('title')}; ${typescale('label-small-emphasized')} }
     .threshold { stroke-width: 1.5; stroke-dasharray: 4 4; }
     .threshold-label { ${typescale('label-small')} }
     .ruler { stroke: ${tk('axis')}; stroke-width: 1; stroke-dasharray: 2 2; pointer-events: none; }
@@ -104,8 +121,9 @@ export abstract class BaseChart extends LitElement {
     .focus-marker { fill: none; stroke: ${tk('focus')}; stroke-width: 2; pointer-events: none; }
 
     /* marks */
-    .mark { transition: opacity var(--_update-duration) var(--_update-easing); }
-    .dim { opacity: ${tk('dim-opacity')}; }
+    /* Hover darkens the hovered mark (solid result); nothing else fades. */
+    .mark { transition: filter var(--_update-duration) var(--_update-easing); }
+    .hover { filter: brightness(${tk('hover-brightness')}); }
     .grow { transform-box: fill-box;
       animation: m3-grow var(--_enter-duration) var(--_enter-easing) both; }
     .fade { animation: m3-fade var(--_enter-duration) var(--_enter-easing) both; }
@@ -128,10 +146,11 @@ export abstract class BaseChart extends LitElement {
 
     /* states */
     .state { display: grid; place-items: center; color: ${tk('label')}; ${typescale('body-medium')} }
-    .skeleton { border-radius: var(--md-sys-shape-corner-medium, 12px);
-      background: linear-gradient(90deg, ${tk('skeleton')} 25%, ${tk('skeleton-highlight')} 50%, ${tk('skeleton')} 75%);
-      background-size: 200% 100%; animation: m3-shimmer 1.5s linear infinite; }
-    @keyframes m3-shimmer { to { background-position: -200% 0; } }
+    /* Loading: a flat colour that pulses (no gradients anywhere). */
+    .skeleton { border-radius: var(--md-sys-shape-corner-medium, 12px); background: ${tk('skeleton')};
+      animation: m3-pulse 1.2s ease-in-out infinite alternate; }
+    @keyframes m3-pulse { to { opacity: 0.6; } }
+    @media (prefers-reduced-motion: reduce) { .skeleton { animation: none; } }
 
     .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden;
       clip: rect(0 0 0 0); white-space: nowrap; }
@@ -149,7 +168,18 @@ export abstract class BaseChart extends LitElement {
       const w = Math.floor(entry.contentRect.width);
       if (w !== this.width) this.width = w;
     });
-    this.resizeObserver.observe(this);
+    this.observed = undefined;
+    this.requestUpdate();
+  }
+
+  protected override updated() {
+    // The plot fills .plot-box (the panel minus padding and any left legend).
+    const box = this.renderRoot.querySelector('.plot-box');
+    if (box && box !== this.observed) {
+      if (this.observed) this.resizeObserver?.unobserve(this.observed);
+      this.resizeObserver?.observe(box);
+      this.observed = box;
+    }
   }
 
   override disconnectedCallback() {
@@ -158,7 +188,10 @@ export abstract class BaseChart extends LitElement {
   }
 
   protected override willUpdate(changed: PropertyValues<this>) {
-    if (changed.has('options')) this.toggleAttribute('no-animate', this.options.animations === false);
+    if (changed.has('options')) {
+      this.toggleAttribute('no-animate', this.options.animations === false);
+      this.toggleAttribute('bare', this.options.container === false);
+    }
     if (changed.has('data')) this.activeIndex = -1;
     this.radii = undefined;
   }
@@ -204,14 +237,28 @@ export abstract class BaseChart extends LitElement {
     return this.pois[this.activeIndex];
   }
 
-  /** Class map for a mark given its group/key: handles hover dimming. */
+  /**
+   * Class map for a mark given its group/key. The hovered mark gets `hover`
+   * (slightly darker); every other mark keeps its full colour.
+   * A hovered legend item darkens its whole series. A hovered point darkens the
+   * marks matching its group (if set) and key (if set); marks drawn without a key
+   * (a whole line or area layer) only match points that carry no key.
+   */
   protected markClass(group: string, key?: string, extra: Record<string, boolean> = {}) {
     const poi = this.activePoi;
-    const hovered = this.hoveredGroup && !this.disabledGroups.has(this.hoveredGroup) ? this.hoveredGroup : null;
-    const focusGroup = hovered ?? poi?.group ?? null;
-    const dimByGroup = focusGroup !== null && focusGroup !== group;
-    const dimByKey = !focusGroup && poi?.key !== undefined && key !== undefined && poi.key !== key;
-    return classMap({mark: true, dim: dimByGroup || dimByKey, ...extra});
+    const legend = this.hoveredGroup && !this.disabledGroups.has(this.hoveredGroup) ? this.hoveredGroup : null;
+    let hover = false;
+    if (legend) hover = legend === group;
+    else if (poi && (poi.group !== undefined || poi.key !== undefined)) {
+      hover = (poi.group === undefined || poi.group === group) &&
+        (poi.key === undefined || poi.key === key);
+    }
+    return classMap({mark: true, hover, ...extra});
+  }
+
+  /** Whether axis titles are shown (tightens the panel's section gap). */
+  protected get hasAxisTitles(): boolean {
+    return false;
   }
 
   protected valueText(v: number, label?: string) {
@@ -364,43 +411,32 @@ export abstract class BaseChart extends LitElement {
       <md-icon-button aria-label="Show as table" title="Show as table" @click=${this.showTable}>
         <md-icon>${ICON_TABLE}</md-icon>
       </md-icon-button>
-      <md-icon-button id="${this.chartUid}-more" aria-label="More options" title="More options"
-        @click=${() => { const m = this.renderRoot.querySelector('md-menu') as HTMLElement & {open: boolean}; m.open = !m.open; }}>
-        <md-icon>${ICON_MORE}</md-icon>
-      </md-icon-button>
-      <md-menu anchor="${this.chartUid}-more" positioning="popover">
-        <md-menu-item @click=${this.exportCsv}>
-          <md-icon slot="start">${ICON_DOWNLOAD}</md-icon>
-          <div slot="headline">Download as CSV</div>
-        </md-menu-item>
-        <md-menu-item @click=${this.showTable}>
-          <md-icon slot="start">${ICON_TABLE}</md-icon>
-          <div slot="headline">Show as table</div>
-        </md-menu-item>
-      </md-menu>
     </div>`;
   }
 
-  private renderLegend() {
-    if (!this.hasLegend || this.options.legend?.enabled === false || this.groups.length < 2) return nothing;
-    return html`<md-chip-set aria-label="Legend: toggle series">
+  private get showLegend(): boolean {
+    // Shown for 2+ series by default; `legend.enabled: true` also shows a single series.
+    const enabled = this.options.legend?.enabled;
+    return this.hasLegend && (enabled === true || (enabled !== false && this.groups.length >= 2));
+  }
+
+  /** Legend: a 14px dot + label per series. No hover styling; hovering darkens the series. */
+  private renderLegend(vertical = false) {
+    const center = !vertical && this.options.legend?.alignment === 'center';
+    return html`<div class=${classMap({legend: true, vertical, center})} role="group" aria-label="Legend: toggle series">
       ${this.groups.map((g) => {
         const on = !this.disabledGroups.has(g);
-        const c = styleMap({'--_c': this.colorOf(g)});
-        return html`<md-filter-chip label=${g} ?selected=${on} has-selected-icon
-          @click=${(e: Event) => {
-            // md-filter-chip (2.5) re-dispatches click with selected already toggled; no change event.
-            this.toggleGroup(g, (e.currentTarget as HTMLElement & {selected: boolean}).selected);
-          }}
+        return html`<button type="button" class="legend-item" aria-pressed=${on ? 'true' : 'false'}
+          style=${styleMap({'--_c': this.colorOf(g)})}
+          @click=${() => this.toggleGroup(g, !on)}
           @mouseenter=${() => { if (on) this.hoveredGroup = g; }}
           @mouseleave=${() => { this.hoveredGroup = null; }}
           @focus=${() => { if (on) this.hoveredGroup = g; }}
           @blur=${() => { this.hoveredGroup = null; }}>
-          <span slot="icon" class="swatch" style=${c}></span>
-          <span slot="selected-icon" class="swatch on" style=${c}></span>
-        </md-filter-chip>`;
+          <span class="dot"></span><span class="text">${g}</span>
+        </button>`;
       })}
-    </md-chip-set>`;
+    </div>`;
   }
 
   private renderTooltip() {
@@ -460,16 +496,22 @@ export abstract class BaseChart extends LitElement {
   }
 
   override render() {
-    const top = this.options.legend?.position === 'top';
+    const pos = this.options.legend?.position ?? 'bottom';
+    const legend = this.showLegend;
     const toolbar = this.renderToolbar();
+    const plot = html`<div class="plot-box">${this.renderPlot()}</div>`;
     return html`
       ${this.options.title || toolbar !== nothing ? html`<div class="header">
         ${this.options.title ? html`<h3 class="title">${this.options.title}</h3>` : nothing}
         ${toolbar}
       </div>` : nothing}
-      ${top ? this.renderLegend() : nothing}
-      ${this.renderPlot()}
-      ${top ? nothing : this.renderLegend()}
+      <div class=${classMap({stack: true, tight: this.hasAxisTitles})}>
+        ${legend && pos === 'left'
+          ? html`<div class="row">${this.renderLegend(true)}${plot}</div>`
+          : html`${legend && pos === 'top' ? this.renderLegend() : nothing}
+            ${plot}
+            ${legend && pos === 'bottom' ? this.renderLegend() : nothing}`}
+      </div>
       <md-dialog aria-label="Chart data">
         <div slot="headline">${this.options.title ?? this.chartType} data</div>
         <div slot="content">${this.renderTable()}</div>

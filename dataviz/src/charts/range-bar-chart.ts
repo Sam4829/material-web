@@ -101,7 +101,7 @@ export class M3RangeBarChart extends BarChartBase {
       const title = this.domainLabel(dv);
       pois.push({
         ...(vertical ? {x: start + thick / 2, y: Math.min(a, b)} : {x: Math.max(a, b), y: start + thick / 2}),
-        title, items, group: multi ? g : undefined,
+        title, items, group: multi ? g : undefined, key: title,
         label: `${title}${multi ? `, ${g}` : ''}: ${this.valueText(lo, g)} to ${this.valueText(hi, g)}` +
           (m !== undefined ? `, ${markerLabel} ${this.valueText(m, g)}` : ''),
       });
@@ -116,7 +116,7 @@ export class M3RangeBarChart extends BarChartBase {
           <line x1=${x1} x2=${x2} y1=${y1} y2=${y2} style="stroke:${token('range-marker')};stroke-width:2;stroke-linecap:round;pointer-events:none"></line>`;
       }
       const body = this.rangeBody({vertical, start, thick, a, b, v0, len, color: c});
-      marks.push(svg`<g class=${this.markClass(g)} @pointerenter=${() => this.activate(idx)}>${body}${marker}</g>`);
+      marks.push(svg`<g class=${this.markClass(g, title)} @pointerenter=${() => this.activate(idx)}>${body}${marker}</g>`);
     }
     return {content: svg`<g>${marks}</g>`, pois};
   }

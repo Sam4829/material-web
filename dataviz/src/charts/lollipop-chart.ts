@@ -36,7 +36,7 @@ export class M3LollipopChart extends BarChartBase {
       const [cx, cy] = vertical ? [mid, end] : [end, mid];
       const c = this.colorOf(g);
       pois.push({
-        x: cx, y: cy, title: this.domainLabel(dv), group: groups.length > 1 ? g : undefined,
+        x: cx, y: cy, title: this.domainLabel(dv), group: groups.length > 1 ? g : undefined, key: keyOf(dv),
         items: [{label: g, value: this.valueText(v, g), color: c}],
         label: `${this.domainLabel(dv)}, ${g}: ${this.valueText(v, g)}`,
       });

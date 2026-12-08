@@ -35,7 +35,7 @@ export const MultipleGroups: Story = {
     data: latency,
     options: {title: 'Latency: median and p10–p90', bounds: {lowerBoundMapsTo: 'p10', upperBoundMapsTo: 'p90'}, axes: {left: {title: 'ms'}}},
   },
-  parameters: describe('Bands overlap translucently. Hover a legend chip to bring one series forward.'),
+  parameters: describe('Bands overlap translucently. Hover a legend item to darken one series.'),
 };
 
 export const Curved: Story = {

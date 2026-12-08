@@ -116,11 +116,11 @@ export class BarChartBase extends CartesianChart {
       if (this.variant === 'stacked' && groups.length > 1 && !this.percent) items.push({label: 'Total', value: this.valueText(s.total ?? 0), color: ''});
       const tip = vertical ? {x: start + thick / 2, y: neg ? lo + len : lo} : {x: neg ? lo : lo + len, y: start + thick / 2};
       pois.push({
-        ...tip, title: this.domainLabel(dv), items, group: groups.length > 1 ? s.group : undefined,
+        ...tip, title: this.domainLabel(dv), items, group: groups.length > 1 ? s.group : undefined, key: s.cat,
         label: `${this.domainLabel(dv)}, ${s.group}: ${this.valueText(value, s.group)}`,
       });
       const origin = vertical ? `--_sx:1;--_sy:0;transform-origin:${neg ? 'top' : 'bottom'}` : `--_sx:0;--_sy:1;transform-origin:${neg ? 'right' : 'left'}`;
-      return svg`<path d=${d} class=${this.markClass(s.group, undefined, {grow: true})}
+      return svg`<path d=${d} class=${this.markClass(s.group, s.cat, {grow: true})}
         style="fill:${this.colorOf(s.group)};${origin};${this.variant === 'stacked' ? `stroke:${token('mark-separator')};stroke-width:${BAR_RULES.segmentGap}` : ''}"
         @pointerenter=${() => this.activate(i)}></path>`;
     });

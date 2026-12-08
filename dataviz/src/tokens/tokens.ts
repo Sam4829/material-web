@@ -28,6 +28,7 @@ const SYS = {
   outlineVariant: sys('outline-variant', '#cac4d0'),
   inverseSurface: sys('inverse-surface', '#322f35'),
   inverseOnSurface: sys('inverse-on-surface', '#f5eff7'),
+  surfaceContainerLow: sys('surface-container-low', '#f7f2fa'),
   surfaceContainer: sys('surface-container', '#f3edf7'),
   surfaceContainerHighest: sys('surface-container-highest', '#e6e0e9'),
   primaryFixed: sys('primary-fixed', '#eaddff'),
@@ -36,6 +37,8 @@ const SYS = {
 /** Token name -> default value (an M3 system or extended token). */
 export const CHART_TOKENS = {
   'surface': SYS.surface,
+  /** Chart panel fill (the Figma template's background). */
+  'container': SYS.surfaceContainerLow,
   'axis': SYS.outline,
   'grid': SYS.outlineVariant,
   'label': SYS.onSurfaceVariant,
@@ -53,6 +56,7 @@ export const CHART_TOKENS = {
   'status-good': ext('green'),
   'status-warn': ext('amber'),
   'status-bad': SYS.error,
+
   // Lab result bar zones. Each tone has a bar colour (≥ 3:1 on surface), a chip container and
   // the chip text. Red uses the M3 error roles; the others have no M3 role.
   'zone-good': '#2e7d4f',
@@ -70,13 +74,19 @@ export const CHART_TOKENS = {
   'zone-crit-container': sys('error-container', '#f9dedc'),
   'zone-on-crit-container': sys('on-error-container', '#8c1d18'),
   'dim-opacity': '0.3',
+
+  /** Gridlines and the top/right plot edges. */
+  'grid-opacity': '0.5',
+  /** Hovered mark: brightness filter (0.85 = 15% darker). Other marks stay at full colour. */
+  'hover-brightness': '0.85',
+  /** Flat area fill (single area; never a gradient). Stacked areas are fully solid. */
+
   'area-opacity': '0.3',
-  'stacked-area-opacity': '0.7',
+  /** Background-coloured gap between stacked area bands. */
+  'area-separator': '0.5px',
   'band-opacity': '0.2',
   'bubble-opacity': '0.6',
   'bar-shape': 'var(--md-sys-shape-corner-extra-small, 4px)',
-  'legend-selected-container': sys('primary-container', '#eaddff'),
-  'legend-selected-text': sys('on-primary-container', '#21005d'),
 } as const;
 
 export type ChartToken = keyof typeof CHART_TOKENS;
@@ -98,25 +108,28 @@ export function seriesColor(index: number): string {
 }
 
 const TYPESCALE = {
-  'label-small': ['500', '11px', '16px'],
+  'label-small': ['500', '11px', '16px', '0.5px'],
+  'label-small-emphasized': ['600', '11px', '16px', '0.5px'],
   'label-medium': ['500', '12px', '16px'],
   'body-small': ['400', '12px', '16px'],
   'body-medium': ['400', '14px', '20px'],
   'title-small': ['500', '14px', '20px'],
-  'title-medium': ['500', '16px', '24px'],
+  'title-medium': ['500', '16px', '24px', '0.15px'],
+  'title-medium-emphasized': ['600', '16px', '24px', '0.15px'],
   'headline-small': ['400', '24px', '32px'],
   'display-small': ['400', '36px', '44px'],
-} as const;
+} as const satisfies Record<string, readonly string[]>;
 
 /** CSS declarations for an M3 typescale role, reading md.sys.typescale tokens. */
 export function typescale(role: keyof typeof TYPESCALE) {
-  const [w, s, lh] = TYPESCALE[role];
+  const [w, s, lh, ls = '0'] = TYPESCALE[role] as readonly string[];
   const v = `--md-sys-typescale-${role}`;
   return unsafeCSS(`
     font-family: var(${v}-font, var(--md-ref-typeface-plain, Roboto, system-ui, sans-serif));
     font-weight: var(${v}-weight, ${w});
     font-size: var(${v}-size, ${s});
-    line-height: var(${v}-line-height, ${lh});`);
+    line-height: var(${v}-line-height, ${lh});
+    letter-spacing: var(${v}-tracking, ${ls});`);
 }
 
 /** Lit `css` helper for a token. */

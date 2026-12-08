@@ -66,13 +66,13 @@ export class M3ScatterChart extends CartesianChart {
       if (this.isBubble) items.push({label: rf, value: this.valueText(Number(row[rf])), color: ''});
       const active = pois.length === this.activeIndex;
       pois.push({
-        x: cx, y: cy, title: g, items, group: g,
+        x: cx, y: cy, title: g, items, group: g, key: String(pois.length),
         label: `${g}: ${items.map((i) => `${i.label} ${i.value}`).join(', ')}`,
       });
       const style = this.isBubble
         ? `fill:${c};fill-opacity:${token('bubble-opacity')};stroke:${c};stroke-width:${active ? 2.5 : 1.5}`
         : `fill:${c};stroke:${token('mark-separator')};stroke-width:1`;
-      return svg`<circle class=${this.markClass(g, undefined, {fade: true})} cx=${cx} cy=${cy}
+      return svg`<circle class=${this.markClass(g, String(pois.length - 1), {fade: true})} cx=${cx} cy=${cy}
         r=${active && !this.isBubble ? r + 2 : r} style=${style}></circle>`;
     });
     return {content: svg`<g>${marks}</g>`, pois};

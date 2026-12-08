@@ -8,8 +8,8 @@ Compares several groups within each category, side by side. \`<m3-grouped-bar-ch
 
 **When to use:** comparing up to about 5 groups per category. For more, consider a line chart or small multiples.
 
-**Legend:** an \`md-chip-set\` of \`md-filter-chip\`s. Toggling a chip hides the group; hovering or
-focusing a chip highlights it and dims the others to \`--m3-chart-dim-opacity\`.
+**Legend:** a dot + label button per group. Clicking one hides the group; hovering or
+focusing a legend item darkens that series (\`--m3-chart-hover-brightness\`); the others keep their colour.
 
 **Colour:** groups take series colours in order, starting at \`primary\`. Colours stay fixed per group when
 groups are toggled.`),

@@ -10,7 +10,10 @@ material-web repo, and is excluded from the root build and publish. Contributors
   and area), histogram, scatter, bubble, radar, pie, donut and gauge.
 - **Theme:** M3 baseline light only, with no dark mode. Every colour is a token reference that falls back
   through `--m3-chart-*` → `--md-sys-color-*` / `--m3-ext-*` → the baseline value.
-- **Chart controls:** `md-filter-chip` legend, `md-icon-button` + `md-menu` toolbar, `md-dialog` data table.
+- **Chart template:** every chart sits in a panel with a fixed plot frame, header and dot + label legend
+  (bottom-left, bottom-centre or left). Options turn parts on and off; layout and colours stay the same.
+  `container: false` renders a bare chart. Solid colours only; hover darkens the hovered mark.
+- **Chart controls:** dot + label legend buttons, an `md-icon-button` "Show as table" toolbar, `md-dialog` data table.
 - **Data:** carbon format, `{group, key | date, value}`.
 
 ## Scripts

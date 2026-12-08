@@ -10,8 +10,8 @@ Plots individual observations on two continuous axes to show correlation, cluste
 **Axes:** defaults to \`date\` (time) on the bottom and \`value\` on the left. Both axes can be linear; set
 \`mapsTo\` to any field. Neither axis is forced to include zero, and both draw grid lines.
 
-**Interaction:** the nearest point within 32px is highlighted, and its group stays at full strength while the
-others dim.`),
+**Interaction:** the nearest point within 32px is highlighted and darkens slightly; the other points keep
+their colour.`),
 };
 
 export const TimeSeries: Story = {

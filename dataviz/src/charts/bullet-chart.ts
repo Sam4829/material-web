@@ -89,7 +89,7 @@ export class M3BulletChart extends BarChartBase {
       });
       const tip = vertical ? {x: start + band / 2, y: p.vpos(v)} : {x: p.vpos(v), y: start + band / 2};
       pois.push({
-        ...tip, title: this.domainLabel(dv), group: undefined,
+        ...tip, title: this.domainLabel(dv), group: undefined, key: this.domainLabel(dv),
         items: [
           {label: g, value: this.valueText(v, g), color: c},
           ...(m !== undefined ? [{label: markerLabel, value: this.valueText(m, g), color: ''}] : []),
@@ -104,7 +104,7 @@ export class M3BulletChart extends BarChartBase {
           <line x1=${x1} x2=${x2} y1=${y1} y2=${y2} style="stroke:${token('mark-separator')};stroke-width:5;stroke-linecap:round;pointer-events:none"></line>
           <line x1=${x1} x2=${x2} y1=${y1} y2=${y2} style="stroke:${token('range-marker')};stroke-width:2;stroke-linecap:round;pointer-events:none"></line>`;
       }
-      return svg`<g class=${this.markClass(g)} @pointerenter=${() => this.activate(i)}>
+      return svg`<g class=${this.markClass(g, this.domainLabel(dv))} @pointerenter=${() => this.activate(i)}>
         ${bands}
         <path d=${rect(0, v, inner, measure, 'right')} style="fill:${c}"></path>
         ${marker}

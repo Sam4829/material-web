@@ -35,7 +35,10 @@ export interface ChartOptions {
   title?: string;
   /** Plot height in px (default 320). */
   height?: number | string;
-  legend?: {enabled?: boolean; position?: 'top' | 'bottom'};
+  /** Legend placement (carbon names). `alignment` applies to top/bottom legends. */
+  legend?: {enabled?: boolean; position?: 'top' | 'bottom' | 'left'; alignment?: 'left' | 'center'};
+  /** Panel fill + 16px padding (the chart template). Default true; false renders a bare chart. */
+  container?: boolean;
   tooltip?: {enabled?: boolean; valueFormatter?: (value: number, label?: string) => string};
   toolbar?: {enabled?: boolean};
   axes?: {left?: AxisOptions; bottom?: AxisOptions};

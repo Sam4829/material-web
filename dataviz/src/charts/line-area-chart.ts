@@ -28,7 +28,6 @@ export class LineChartBase extends CartesianChart {
   protected override includeZero = false;
   protected override hoverMode = 'nearest-x' as const;
   declare options: LineOptions;
-  private readonly gradientPrefix = `m3-area-${Math.random().toString(36).slice(2, 8)}`;
 
   protected defaultAxes(): {left: AxisOptions; bottom: AxisOptions} {
     return {left: {mapsTo: 'value', scaleType: 'linear'}, bottom: {mapsTo: 'key', scaleType: 'labels'}};
@@ -119,30 +118,33 @@ export class LineChartBase extends CartesianChart {
     const showPoints = this.options.points?.enabled ?? ((this.fill === 'none' || this.fill === 'band') && keys.length <= 40);
     const r = this.options.points?.radius ?? 3;
     const active = this.activePoi;
-    const fillOpacity = token(this.fill === 'stacked' ? 'stacked-area-opacity' : 'area-opacity');
+    const stacked = this.fill === 'stacked';
 
-    // Single areas fade toward the baseline so overlapping series stay readable.
-    const gid = (g: string) => `${this.gradientPrefix}-${this.groups.indexOf(g)}`;
+    // Solid colours only: a single area is one flat fill (area-opacity); stacked
+    // bands are fully solid with no top line, divided by a thin background-coloured
+    // separator (area-separator, drawn after all fills so every edge shows).
+    const pointsOf = (pts: Pt[], c: string) => pts.map((q) => {
+      const on = active?.key === keyOf(q.dv);
+      if (!showPoints && !on) return nothing;
+      return svg`<circle cx=${p.dpos(q.dv)} cy=${p.vpos(q.v1)} r=${on ? r + 2 : r}
+        style="fill:${c};stroke:${token('mark-separator')};stroke-width:${on ? 2 : 1}"></circle>`;
+    });
     const layers = [...out].map(([g, pts]) => {
       const c = this.colorOf(g);
       return svg`<g class=${this.markClass(g, undefined, {fade: true})}>
-        ${this.fill === 'area' ? svg`<defs><linearGradient id=${gid(g)} x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0" style="stop-color:${c};stop-opacity:${fillOpacity}"></stop>
-            <stop offset="1" style="stop-color:${c};stop-opacity:0.02"></stop>
-          </linearGradient></defs>` : nothing}
         ${this.fill === 'band' ? svg`<path class="band" d=${bandGen(pts) ?? ''}
           style="fill:${c};fill-opacity:${token('band-opacity')}"></path>` : nothing}
-        ${this.fill === 'area' || this.fill === 'stacked' ? svg`<path d=${areaGen(pts) ?? ''} style=${this.fill === 'area'
-          ? `fill:url(#${gid(g)})` : `fill:${c};fill-opacity:${fillOpacity}`}></path>` : nothing}
-        <path d=${lineGen(pts) ?? ''} style="fill:none;stroke:${c};stroke-width:2;stroke-linejoin:round;stroke-linecap:round"></path>
-        ${pts.map((q) => {
-          const on = active?.key === keyOf(q.dv);
-          if (!showPoints && !on) return nothing;
-          return svg`<circle cx=${p.dpos(q.dv)} cy=${p.vpos(q.v1)} r=${on ? r + 2 : r}
-            style="fill:${c};stroke:${token('mark-separator')};stroke-width:${on ? 2 : 1}"></circle>`;
-        })}
+        ${this.fill === 'area' || stacked ? svg`<path class="area" d=${areaGen(pts) ?? ''}
+          style=${stacked ? `fill:${c}` : `fill:${c};fill-opacity:${token('area-opacity')}`}></path>` : nothing}
+        ${stacked ? nothing : svg`<path d=${lineGen(pts) ?? ''}
+          style="fill:none;stroke:${c};stroke-width:2;stroke-linejoin:round;stroke-linecap:round"></path>`}
+        ${stacked ? nothing : pointsOf(pts, c)}
       </g>`;
     });
+    const separators = stacked ? [...out].map(([, pts]) => svg`<path class="area-separator" d=${lineGen(pts) ?? ''}
+      style="fill:none;stroke:${token('mark-separator')};stroke-width:${token('area-separator')};stroke-linejoin:round;pointer-events:none"></path>`) : nothing;
+    const stackedPoints = stacked
+      ? [...out].map(([g, pts]) => svg`<g class="fade">${pointsOf(pts, this.colorOf(g))}</g>`) : nothing;
 
     const pois: Poi[] = keys.map((dv) => {
       const k = keyOf(dv);
@@ -168,7 +170,7 @@ export class LineChartBase extends CartesianChart {
       };
     });
 
-    return {content: svg`<g>${layers}</g>`, pois};
+    return {content: svg`<g>${layers}${separators}${stackedPoints}</g>`, pois};
   }
 }
 
