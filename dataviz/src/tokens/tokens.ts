@@ -53,6 +53,22 @@ export const CHART_TOKENS = {
   'status-good': ext('green'),
   'status-warn': ext('amber'),
   'status-bad': SYS.error,
+  // Lab result bar zones. Each tone has a bar colour (≥ 3:1 on surface), a chip container and
+  // the chip text. Red uses the M3 error roles; the others have no M3 role.
+  'zone-good': '#2e7d4f',
+  'zone-good-dark': '#005232', // last green when a test has two green zones
+  'zone-good-container': '#cdeed6',
+  'zone-on-good-container': '#0c4b26',
+  'zone-caution': '#b58900',
+  'zone-caution-container': '#fff0b3',
+  'zone-on-caution-container': '#5c4500',
+  'zone-caution-text': '#8a6800',
+  'zone-low': '#c4590a',
+  'zone-low-container': '#ffe0c2',
+  'zone-on-low-container': '#7a3a00',
+  'zone-crit': SYS.error,
+  'zone-crit-container': sys('error-container', '#f9dedc'),
+  'zone-on-crit-container': sys('on-error-container', '#8c1d18'),
   'dim-opacity': '0.3',
   'area-opacity': '0.3',
   'stacked-area-opacity': '0.7',

@@ -6,7 +6,7 @@ material-web repo, and is excluded from the root build and publish. Contributors
 `CLAUDE.md` for decisions, architecture, conventions and gotchas.
 
 - **Charts:** bar (simple, grouped, stacked, range; vertical or horizontal), lollipop, dumbbell, bullet,
-  compact range bar, meter, combo (bars plus lines), line, range line, area, stacked area (and 100% stacked bar
+  compact range bar, lab result bar, meter, combo (bars plus lines), line, range line, area, stacked area (and 100% stacked bar
   and area), histogram, scatter, bubble, radar, pie, donut and gauge.
 - **Theme:** M3 baseline light only, with no dark mode. Every colour is a token reference that falls back
   through `--m3-chart-*` → `--md-sys-color-*` / `--m3-ext-*` → the baseline value.
