@@ -56,6 +56,7 @@ export const CHART_TOKENS = {
   // Lab result bar zones. Each tone has a bar colour (≥ 3:1 on surface), a chip container and
   // the chip text. Red uses the M3 error roles; the others have no M3 role.
   'zone-good': '#2e7d4f',
+  'zone-good-dark': '#005232', // last green when a test has two green zones
   'zone-good-container': '#cdeed6',
   'zone-on-good-container': '#0c4b26',
   'zone-caution': '#b58900',

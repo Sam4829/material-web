@@ -181,6 +181,10 @@ try {
   check('lab bar rule 2: 5 segments', segs === 5, segs);
   const labAria = await inShadow('m3-lab-result-bar', (r) => r.querySelector('[role=img]').getAttribute('aria-label'));
   check('lab bar has aria-label', /Borderline/.test(labAria ?? ''), labAria);
+  await go('charts-lab-result-bar--threshold-variants');
+  const darks = await page.evaluate(() => [...document.querySelectorAll('m3-lab-result-bar')]
+    .map((e) => e.shadowRoot.querySelectorAll('.seg.good.dark').length));
+  check('lab bar: only the last of two greens is dark', darks.join(',') === '0,0,0,1', darks.join(','));
 
   // 3. Bar rules --------------------------------------------------------------------------
   await page.setViewportSize({width: 1100, height: 900});

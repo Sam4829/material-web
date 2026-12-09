@@ -38,8 +38,8 @@ Elements: `m3-bar-chart`, `m3-grouped-bar-chart`, `m3-stacked-bar-chart`, `m3-ra
   no category gap, so its grouped bars touch the next category.
 - **Lab result bar:** two rules only. Standard range only → true to scale, 3 divisions (2 with one limit),
   default ends min = max(0, low − W), max = high + W with W = high − low. Thresholds → equal-width divisions (2–5),
-  marker placed in proportion inside its division. The maths is in `src/internal/lab-bar.ts`; keep the story
-  docs in sync with it.
+  marker placed in proportion inside its division. Two green zones: the last green uses `zone-good-dark`.
+  The maths is in `src/internal/lab-bar.ts`; keep the story docs in sync with it.
 
 ## Architecture
 

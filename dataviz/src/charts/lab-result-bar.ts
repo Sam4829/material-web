@@ -62,6 +62,7 @@ export class M3LabResultBar extends LitElement {
     .val span { color: ${tk('label')}; ${typescale('body-medium')} }
     .val.good b { color: ${tk('zone-good')}; } .val.low b { color: ${tk('zone-low')}; }
     .val.caution b { color: ${tk('zone-caution-text')}; } .val.crit b { color: ${tk('zone-crit')}; }
+    .val.good.dark b { color: ${tk('zone-good-dark')}; }
     .sub { margin: 2px 0 0; color: ${tk('label')}; ${typescale('body-medium')} }
     .scale { position: relative; margin: 24px 6px 0; height: 8px; }
     .seg { position: absolute; top: 0; height: 8px; border-radius: 2px; }
@@ -69,6 +70,7 @@ export class M3LabResultBar extends LitElement {
     .seg.last { border-top-right-radius: 4px; border-bottom-right-radius: 4px; }
     .seg.good { background: ${tk('zone-good')}; } .seg.caution { background: ${tk('zone-caution')}; }
     .seg.low { background: ${tk('zone-low')}; } .seg.crit { background: ${tk('zone-crit')}; }
+    .seg.good.dark { background: ${tk('zone-good-dark')}; }
     .marker { position: absolute; top: -15px; width: 16px; margin-left: -8px; }
     .marker svg { display: block; width: 16px; height: 11px; }
     .marker path { fill: ${tk('range-marker')}; }
@@ -125,7 +127,7 @@ export class M3LabResultBar extends LitElement {
           const a = m.cuts[k], b = m.cuts[k + 1];
           const left = k === 0 ? `${a}%` : `calc(${a}% + ${gap}px)`;
           const width = `calc(${b - a}% - ${(k === 0 ? 0 : gap) + (k === last ? 0 : gap)}px)`;
-          return html`<i class="seg ${z.tone} ${k === 0 ? 'first' : ''} ${k === last ? 'last' : ''}"
+          return html`<i class="seg ${z.tone} ${z.dark ? 'dark' : ''} ${k === 0 ? 'first' : ''} ${k === last ? 'last' : ''}"
             style=${styleMap({left, width})}></i>`;
         })}
         <span class="marker" style=${styleMap({left: `${m.marker}%`})}>
@@ -157,7 +159,8 @@ export class M3LabResultBar extends LitElement {
         <p class="sub">No reference range</p></div>`;
     }
     const t = this.text(m);
-    const tone = m.zones[m.index].tone;
+    const zone = m.zones[m.index];
+    const tone = `${zone.tone}${zone.dark ? ' dark' : ''}`;
     const aria = `${this.label}: ${value} ${this.unit}, ${t.chip}. ${t.sub}.`;
     return html`<div role="img" aria-label=${aria}>
       <div class="head" aria-hidden="true">

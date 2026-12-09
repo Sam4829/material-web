@@ -9,6 +9,7 @@
  * Rule 2, thresholds present (equal width):
  *   width = 100 ÷ n, position % = (i + f) × width, f = (value − a) ÷ (b − a)
  *   where i is the division holding the value and a, b are its edges.
+ *   With more than one green zone, the last green is drawn in a darker green.
  */
 
 export type ZoneTone = 'good' | 'caution' | 'low' | 'crit';
@@ -16,6 +17,8 @@ export type ZoneTone = 'good' | 'caution' | 'low' | 'crit';
 export interface Zone {
   label: string;
   tone: ZoneTone;
+  /** Set by thresholdBar on the last green when there is more than one green zone. */
+  dark?: boolean;
 }
 
 export interface BarModel {
@@ -115,7 +118,10 @@ export function rangeBar(input: {
 export function thresholdBar(input: {
   value: number; min: number; max: number; thresholds: number[]; zones: Zone[];
 }): ThresholdModel {
-  const {value, min, max, thresholds, zones} = input;
+  const {value, min, max, thresholds} = input;
+  const greens = input.zones.flatMap((z, k) => (z.tone === 'good' ? [k] : []));
+  const lastGreen = greens.length > 1 ? greens[greens.length - 1] : -1;
+  const zones = input.zones.map((z, k) => ({label: z.label, tone: z.tone, ...(k === lastGreen ? {dark: true} : {})}));
   const n = zones.length;
   if (thresholds.length !== n - 1) throw new Error('thresholdBar needs one threshold fewer than zones');
   const width = 100 / n;

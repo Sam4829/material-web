@@ -115,7 +115,8 @@ max = high + W, so green is the middle third. Status: below if value < low, abov
 **Rule 2, equal width.** Each division is \`100 ÷ n %\`. The value sits in division *i* (from 0) with edges *a*, *b*;
 \`f = (value − a) ÷ (b − a)\` and \`position % = (i + f) × 100 ÷ n\`. The first division starts at \`min\`, the last ends
 at \`max\`. A value on a boundary goes to the side nearer green. Status = that division's label and tone. Green must
-match the standard range; if they disagree, the range wins.
+match the standard range; if they disagree, the range wins. With two green zones, the last green is darker
+(\`--m3-chart-zone-good-dark\`).
 
 **Both rules:** a value outside min–max pins the marker to that end with an arrow.
 
@@ -178,6 +179,9 @@ export const ThresholdVariants: Story = {
     [{label: 'HbA1c', unit: '%', value: 6.1, min: 3, max: 10, thresholds: [4, 5.7, 6.5],
       zones: z('Low:low,Normal:good,Prediabetes:caution,Diabetes:crit')}, '4 divisions. Green in the second band.'],
     [{...VITAMIN_D}, '5 divisions. A narrow band (20–30) is as wide as a wide one (30–100).'],
+    [{label: 'LDL cholesterol', unit: 'mg/dL', value: 112, min: 40, max: 250, thresholds: [100, 130, 160, 190],
+      zones: z('Optimal:good,Near optimal:good,Borderline:caution,High:low,Very high:crit')},
+      '5 divisions, two greens: the last green is a darker green.'],
   ]),
   parameters: {controls: {disable: true}, docs: {description: {story: '3, 4 and 5 divisions: the same rule for all.'}}},
 };
