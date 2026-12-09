@@ -5,7 +5,7 @@ Material 3 data visualization components, built with Lit and `@material/web`. Th
 material-web repo, and is excluded from the root build and publish. Contributors (and LLMs) should read
 `CLAUDE.md` for decisions, architecture, conventions and gotchas.
 
-- **Charts:** bar (simple, grouped, stacked, range; vertical or horizontal), compact range bar, line,
+- **Charts:** bar (simple, grouped, stacked, range; vertical or horizontal), compact range bar, lab result bar, line,
   range line, area, stacked area, histogram, scatter, bubble, pie, donut and gauge.
 - **Theme:** M3 baseline light only, with no dark mode. Every colour is a token reference that falls back
   through `--m3-chart-*` → `--md-sys-color-*` / `--m3-ext-*` → the baseline value.

@@ -10,7 +10,7 @@ repo. The root build, wireit tasks, `tsconfig.json` and publish `files` all **ex
 so it has its own `package.json`, `node_modules` and scripts. Run everything from `dataviz/`.
 
 Elements: `m3-bar-chart`, `m3-grouped-bar-chart`, `m3-stacked-bar-chart`, `m3-range-bar-chart`,
-`m3-compact-range-bar`, `m3-line-chart`, `m3-range-line-chart`, `m3-area-chart`,
+`m3-compact-range-bar`, `m3-lab-result-bar`, `m3-line-chart`, `m3-range-line-chart`, `m3-area-chart`,
 `m3-stacked-area-chart`, `m3-histogram-chart`, `m3-scatter-chart`, `m3-bubble-chart`,
 `m3-pie-chart`, `m3-donut-chart`, `m3-gauge-chart`. Vertical/horizontal comes from the axes
 (`scaleType: 'labels'` on `left` means horizontal).
@@ -36,6 +36,10 @@ Elements: `m3-bar-chart`, `m3-grouped-bar-chart`, `m3-stacked-bar-chart`, `m3-ra
 - **Bar cap is 16px** for single and grouped bars (lowered from 48/32 to match Carbon's
   `bars.maxWidth`). We deliberately keep a 35% category gap and 2px in-group gap. Carbon reserves
   no category gap, so its grouped bars touch the next category.
+- **Lab result bar:** two rules only. Standard range only → true to scale, 3 divisions (2 with one limit),
+  default ends min = max(0, low − W), max = high + W with W = high − low. Thresholds → equal-width divisions (2–5),
+  marker placed in proportion inside its division. The maths is in `src/internal/lab-bar.ts`; keep the story
+  docs in sync with it.
 
 ## Architecture
 

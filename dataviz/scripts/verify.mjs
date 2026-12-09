@@ -7,7 +7,8 @@
  *
  * 1. Smoke: every story renders with no page errors or console errors/warnings.
  * 2. Interaction: tooltips, legend toggle, keyboard navigation, live region,
- *    toolbar menu, data-table dialog, range charts, compact range bar.
+ *    toolbar menu, data-table dialog, range charts, compact range bar,
+ *    lab result bar.
  * 3. Bar rules: rendered bar widths and gaps match src/tokens/bar-rules.ts.
  *
  * Needs Playwright's Chromium (`npx playwright install chromium`), or set CHROMIUM_PATH to an
@@ -164,6 +165,22 @@ try {
   const widths = await page.evaluate(() => [...document.querySelectorAll('m3-compact-range-bar')]
     .map((e) => Math.round(e.shadowRoot.querySelector('.bar').getBoundingClientRect().width)));
   check('compact bars in a table column are equal width', new Set(widths).size === 1, widths.join(','));
+
+  // Lab result bar: rule 1 (true to scale) and rule 2 (equal width) positions from the worked examples.
+  await go('charts-lab-result-bar--range-playground');
+  const r1 = await page.evaluate(() => {
+    const m = document.querySelector('m3-lab-result-bar').model;
+    return {cuts: m.cuts.map((c) => +c.toFixed(1)), marker: +m.marker.toFixed(1), status: m.status};
+  });
+  check('lab bar rule 1: dividers 25/49.2, marker 56.7, above',
+    r1.cuts[1] === 25 && r1.cuts[2] === 49.2 && r1.marker === 56.7 && r1.status === 'above', JSON.stringify(r1));
+  await go('charts-lab-result-bar--threshold-playground');
+  const r2 = await page.evaluate(() => +document.querySelector('m3-lab-result-bar').model.marker.toFixed(1));
+  check('lab bar rule 2: marker 43.8%', r2 === 43.8, r2);
+  const segs = await inShadow('m3-lab-result-bar', (r) => r.querySelectorAll('.seg').length);
+  check('lab bar rule 2: 5 segments', segs === 5, segs);
+  const labAria = await inShadow('m3-lab-result-bar', (r) => r.querySelector('[role=img]').getAttribute('aria-label'));
+  check('lab bar has aria-label', /Borderline/.test(labAria ?? ''), labAria);
 
   // 3. Bar rules --------------------------------------------------------------------------
   await page.setViewportSize({width: 1100, height: 900});
